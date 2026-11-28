@@ -1,0 +1,878 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>吉方位さんぽ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="description" content="生年月日から、その日の吉方位だけをすばやく確認できる無料ツール">
+<meta name="theme-color" content="#8a5fc7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="吉方位">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500&family=Zen+Maru+Gothic:wght@400;500;700&display=swap">
+<style>
+/* 構成: 南を上にした実角度の方位盤を主役に、右に方位別の判定、下に月間暦 */
+:root { --fs: 1;
+  --bg: #fffbf2; --panel: #ffffff; --ink: #4a3f5c; --sub: #7d728f; --line: #ffe3ee;
+  --indigo: #9b6bf2; --best: #9a6200; --best-bg: #ffe27a; --good: #13806a; --good-bg: #b5f0da;
+  --bad: #c2476a; --bad-bg: #ffd3e0; --plain-bg: #f0f4ff; --center-bg: #ff8fb8; --center-fg: #fff;
+  --glow1: #ffe0ec; --glow2: #d6f2ff;
+  --display: "Kiwi Maru", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  --body: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #231d33; --panel: #2f2744; --ink: #f6eefc; --sub: #c3b6d6; --line: #4a3f63;
+  --indigo: #c9aefc; --best: #ffd966; --best-bg: #57461a; --good: #84e6cd; --good-bg: #1d4f45;
+  --bad: #ff9db8; --bad-bg: #5c2a3c; --plain-bg: #3a3152; --center-bg: #c9aefc; --center-fg: #231d33;
+  --glow1: #33264a; --glow2: #1f2c4a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #231d33; --panel: #2f2744; --ink: #f6eefc; --sub: #c3b6d6; --line: #4a3f63;
+  --indigo: #c9aefc; --best: #ffd966; --best-bg: #57461a; --good: #84e6cd; --good-bg: #1d4f45;
+  --bad: #ff9db8; --bad-bg: #5c2a3c; --plain-bg: #3a3152; --center-bg: #c9aefc; --center-fg: #231d33;
+  --glow1: #33264a; --glow2: #1f2c4a; color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { background: radial-gradient(60rem 30rem at 10% -5%, var(--glow1), transparent 70%), radial-gradient(50rem 28rem at 95% 5%, var(--glow2), transparent 70%), var(--bg); background-repeat: no-repeat; color: var(--ink); font: 500 calc(15px * var(--fs))/1.7 var(--body); }
+.hero { width: 100%; max-width: 560px; height: auto; display: block; justify-self: center; border-radius: 24px }
+.pane > section, #profile { background: var(--panel); border: 1.5px solid var(--line); border-radius: 22px; padding: 18px }
+.pane > section.main { padding: 20px }
+.tabs { justify-content: center; border-bottom: 0 !important }
+.tabs button { border-radius: 99px; padding: 9px 18px }
+button, select, input.coord, input[type=date], input[type=time] { border-radius: 14px !important }
+button { touch-action: manipulation; -webkit-tap-highlight-color: transparent } @media (hover:hover) { button { transition: transform .12s } button:hover { transform: translateY(-1px) } }
+.pill { border-radius: 99px }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 24px; }
+h1 { font: 700 calc(30px * var(--fs))/1.25 var(--display); margin: 0; letter-spacing: .04em; color: var(--indigo) }
+h2 { font: 700 calc(19px * var(--fs))/1.4 var(--display); margin: 0; text-wrap: balance }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: flex-end }
+label.f { display: grid; gap: 3px; font-size: calc(13px * var(--fs)); color: var(--sub) }
+input[type=date], input[type=month] { font: 500 calc(15px * var(--fs)) var(--body); padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink) }
+button { font: 500 calc(14px * var(--fs)) var(--body); padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer }
+@media (hover:hover) { button:hover { border-color: var(--indigo) } }
+button[aria-pressed=true] { background: var(--indigo); color: var(--bg); border-color: var(--indigo) }
+:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px }
+.profile { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: calc(14px * var(--fs)) }
+.profile b { font-family: var(--display); font-size: calc(16px * var(--fs)) }
+.muted { color: var(--sub); font-size: calc(13px * var(--fs)) }
+.main { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 28px; align-items: start }
+@media (max-width: 820px) { .main { grid-template-columns: minmax(0, 1fr) } }
+.boardcol { display: grid; gap: 10px; min-width: 0 }
+svg.board { width: 100%; max-width: 400px; height: auto; display: block; margin: 0 auto }
+svg.board path { stroke: var(--bg); stroke-width: 2.5; cursor: default }
+svg.board text { text-anchor: middle; dominant-baseline: central; fill: var(--ink) }
+.v-best { fill: var(--best-bg) } .v-good { fill: var(--good-bg) } .v-bad { fill: var(--bad-bg) } .v-plain { fill: var(--plain-bg) }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: calc(12.5px * var(--fs)); color: var(--sub) }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 4px; vertical-align: -1px }
+.summary { font: 500 calc(16px * var(--fs))/1.6 var(--body) }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: calc(13px * var(--fs)); font-weight: 700; white-space: nowrap }
+.p-best { background: var(--best-bg); color: var(--best) } .p-good { background: var(--good-bg); color: var(--good) }
+.p-bad { background: var(--bad-bg); color: var(--bad) } .p-plain { background: var(--plain-bg); color: var(--sub) }
+.tablewrap { overflow-x: auto; min-width: 0 }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: calc(14px * var(--fs)) }
+th { font-size: calc(12.5px * var(--fs)); color: var(--sub); font-weight: 500; white-space: nowrap }
+td.nw, .nw { white-space: nowrap }
+.reason { font-size: calc(12.5px * var(--fs)); color: var(--sub); margin-top: 4px }
+th.thwrap { white-space: normal }
+#juuni th, #luckFlow td.nw { white-space: normal }
+#cal td:first-child { white-space: normal }
+.rightcol { display: grid; gap: 12px; min-width: 0 }
+.calhead { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; justify-content: space-between }
+.filters { display: flex; flex-wrap: wrap; gap: 5px }
+.filters button { padding: 4px 9px; font-size: calc(13px * var(--fs)) }
+tr.day { cursor: pointer } @media (hover:hover) { tr.day:hover td { background: var(--plain-bg) } }
+tr.day.sel td, #daiun tr.sel td { background: var(--plain-bg) }
+tr.day.sel td { font-weight: 700 }
+tr.day.dim { opacity: .4 }
+.chips { display: flex; flex-wrap: wrap; gap: 3px }
+.sun { color: var(--bad) } .sat { color: var(--indigo) }
+details { border-top: 1px solid var(--line); padding-top: 12px }
+summary { cursor: pointer; font-weight: 700 }
+details li { margin-block: 4px; font-size: calc(14px * var(--fs)) }
+.opts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: calc(14px * var(--fs)) }
+.err { color: var(--bad); font-size: calc(14px * var(--fs)) }
+.v-semi { fill: color-mix(in srgb, var(--good-bg) 45%, var(--plain-bg)) }
+.p-semi { background: color-mix(in srgb, var(--good-bg) 45%, var(--plain-bg)); color: var(--good) }
+.tabs, .segs { display: flex; flex-wrap: wrap; gap: 6px }
+.tabs { border-bottom: 1px solid var(--line); padding-bottom: 10px }
+.tabs button { font-family: var(--display); font-weight: 700; font-size: calc(15px * var(--fs)) }
+.segs { justify-content: center } .segs button { padding: 4px 10px; font-size: calc(13px * var(--fs)) }
+.pane { display: grid; gap: 24px; min-width: 0 }
+.tripbar { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end }
+select { font: 500 calc(15px * var(--fs)) var(--body); padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); max-width: 100% }
+input.coord { font: 500 calc(15px * var(--fs)) var(--body); padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); width: 13em; max-width: 100% }
+.mapguide { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center }
+.mapguide .muted { flex: 1 1 260px; min-width: 0 }
+.maplink { font: 500 calc(14px * var(--fs)) var(--body); padding: 7px 12px; border: 1px solid var(--indigo); border-radius: 6px; background: var(--panel); color: var(--indigo); text-decoration: none; white-space: nowrap }
+@media (hover:hover) { .maplink:hover { background: var(--plain-bg) } }
+#jsErr{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:0;padding:10px 14px;background:var(--bad-bg);color:var(--bad);border:1.5px solid var(--bad);border-radius:14px;font-size: calc(13px * var(--fs));line-height:1.6;overflow-wrap:anywhere}
+input[type=time] { font: 500 calc(15px * var(--fs)) var(--body); padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink) }
+.block { display: grid; gap: 10px; min-width: 0; grid-template-columns: minmax(0,1fr) }
+.lucky { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; align-items: center; padding: 18px 20px; border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(120deg, var(--glow1), var(--glow2)) }
+.lucky-icon { grid-row: span 2; font-size: calc(46px * var(--fs)); line-height: 1 }
+.lucky-title { font-size: calc(13px * var(--fs)); color: var(--sub) }
+.lucky-item { display: block; font: 500 calc(22px * var(--fs))/1.4 var(--display); color: var(--indigo) }
+.lucky-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: calc(14px * var(--fs)) }
+.lucky-note { grid-column: 1 / -1; font-size: calc(14px * var(--fs)) }
+.lead { font-size: calc(15px * var(--fs)); max-width: 42em }
+.grid9 { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px }
+.grid9 > div { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: calc(14px * var(--fs)) }
+.pillar td, .pillar th { text-align: center }
+.pillar .big { font: 700 calc(24px * var(--fs))/1.3 var(--display) }
+.foot{display:grid;gap:12px;font-size: calc(13px * var(--fs));color:var(--sub);line-height:1.8}
+.foot .notice{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px}
+.foot b{color:var(--ink)}
+.foot ol{margin:6px 0 0;padding-left:1.4em}
+.foot li{margin-block:3px}
+@media (prefers-reduced-motion: no-preference) { svg.board path { transition: fill .15s } }
+.tripbar>*,.controls>*,.pane>*,label.f{min-width:0;max-width:100%}
+.tripbar select,.controls input{max-width:100%}
+label.f{grid-template-columns:minmax(0,1fr)}
+.tripbar select{width:100%}
+input.coord{width:min(13em,100%)}
+.tagline{font:500 calc(17px * var(--fs))/1.6 var(--display);color:var(--ink)}
+.card{display:grid;gap:8px;min-width:0;background:var(--panel);border:1.5px solid var(--line);border-radius:22px;padding:18px}
+.card h2{margin:0}
+svg.wheel{width:100%;max-width:460px;height:auto;display:block;margin:0 auto}
+svg.wheel text{text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+.rpt-logo{max-height:56px;max-width:60%;margin:0 auto}
+.rpt-msg{border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:center;line-height:1.9;margin:10px 0}
+.rpt-cal{width:100%;border-collapse:collapse}
+.rpt-cal td,.rpt-cal th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+#rMsg{width:100%;font:inherit;resize:vertical}
+#installTip{display:grid;gap:8px}
+.rpt-head{display:grid;gap:4px;text-align:center;padding:10px 0 4px}
+.rpt-title{font:700 calc(24px * var(--fs))/1.4 var(--display);color:var(--indigo)}
+.rpt-sec{display:grid;gap:8px;min-width:0;background:var(--panel);border:1.5px solid var(--line);border-radius:22px;padding:18px}
+.rpt-sec h2{margin:0;color:var(--indigo)}
+.rpt-part{margin:18px 0 0;color:var(--indigo);font-size:1.3em}
+.rpt-sum{background:var(--plain-bg);border-radius:14px;padding:10px 14px}
+.rpt-tags{font-size:calc(13.5px * var(--fs));color:var(--sub)}
+.rpt-row{display:grid;gap:2px;padding:8px 0;border-top:1px solid var(--line)}
+.rpt-row p{margin:0}
+.rpt-src{color:var(--sub);font-size:calc(12.5px * var(--fs))}
+.rpt-foot{font-size:calc(12.5px * var(--fs));color:var(--sub);line-height:1.8}
+@media print{
+  :root:root:root{--bg:#fff;--panel:#fff;--ink:#222;--sub:#555;--line:#ddd;--indigo:#6a43a8;--plain-bg:#f3effa;--best-bg:#ffe9a3;--good-bg:#c6f0e2;--bad-bg:#ffdbe5;--fs:1;color-scheme:light}
+  body{background:#fff!important;font-size:11pt}
+  .wrap>*:not(#pane-report){display:none!important}
+  #pane-report{display:grid!important;gap:10px}
+  .noprint{display:none!important}
+  .rpt-sec{break-inside:avoid;border:1px solid #ccc;border-radius:8px;padding:10px 12px}
+  .rpt-row{break-inside:avoid}
+  .rpt-part{break-before:page;break-after:avoid;color:#333}
+  .rpt-sec{break-inside:auto}
+  .rpt-row{break-inside:avoid}
+  @page{margin:14mm}
+}
+.fsbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center}
+.fsbar span{color:var(--sub);font-size:calc(13px * var(--fs))}
+.fsbar button{padding:6px 12px}
+
+/* ---- 見やすさの調整 ---- */
+body { font-size: calc(16px * var(--fs)); line-height: 1.75 }
+button, select, input { font-size: calc(16px * var(--fs)); min-height: 44px }
+.wrap { display: grid; gap: 18px }
+#answer { padding: 22px; gap: 14px; background: linear-gradient(135deg, var(--glow1), var(--glow2)) }
+#answer h2 { font-size: calc(21px * var(--fs)); line-height: 1.4 }
+.arow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.alabel { flex: 0 0 5.2em; font-weight: 700; font-size: calc(15px * var(--fs)); color: var(--sub) }
+.pill.big { font: 700 calc(24px * var(--fs))/1 var(--display); padding: 10px 20px; border-radius: 16px }
+.arow .chips { gap: 8px }
+.avoid { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--bad); font-weight: 700 }
+.avoid .alabel { color: var(--bad) }
+.profile { font-size: calc(14px * var(--fs)); color: var(--sub) }
+details.fold { background: var(--panel); border: 1.5px solid var(--line); border-radius: 18px; padding: 14px 18px }
+details.fold > summary { font-size: calc(16px * var(--fs)); padding: 4px 0 }
+details.fold[open] > summary { margin-bottom: 12px }
+details.fold { border-top: 1.5px solid var(--line) }
+details.opts { background: transparent; border: 0; padding: 0 }
+td, th { padding: 10px 8px }
+tr.day td { padding-block: 12px }
+@media (max-width: 720px) { .main { grid-template-columns: minmax(0,1fr) } .controls { gap: 10px } .controls .f { flex: 1 1 140px } .controls button { flex: 1 1 22% } }
+.hero{max-width:320px;margin:0 auto 4px;border-radius:28px;box-shadow:0 6px 24px #c9aefc55}
+.lucky-facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center }
+.lucky-facts .lf { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.swatches { display: inline-flex; gap: 6px; flex-wrap: wrap }
+.swatch { display: inline-flex; gap: 5px; align-items: center; font-weight: 700 }
+.swatch i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #00000022; display: inline-block }
+.lucky-note { grid-column: 1 / -1; font-size: calc(13px * var(--fs)); color: var(--sub) }
+</style>
+<div class="wrap">
+  <div id="jsErr" role="alert" hidden></div>
+  <header style="display:grid;gap:6px;text-align:center">
+<img class="hero" src="hero.jpg" width="800" height="800" alt="太陽のコンパスを囲む、花と小鳥と蝶の水彩イラスト">
+    <h1><span aria-hidden="true">🧭</span> 吉方位さんぽ <span aria-hidden="true">🧭</span></h1>
+    <div class="tagline">生年月日を入れるだけ。その日の吉方位だけをお知らせします。</div>
+    <div class="fsbar" id="fsbar" role="group" aria-label="文字の大きさ"><span>文字の大きさ</span><button type="button" data-fs="1" aria-pressed="true">標準</button><button type="button" data-fs="1.2" aria-pressed="false">大</button><button type="button" data-fs="1.4" aria-pressed="false">特大</button></div>
+  </header>
+
+  <section class="controls" aria-label="入力">
+    <label class="f" for="birth">生年月日<input type="date" id="birth" autocomplete="off" min="1900-03-01" max="2100-12-31"></label>
+    <label class="f" for="target">調べる日<input type="date" id="target" min="1900-03-01" max="2100-12-31"></label>
+    <button id="prev" type="button">前日</button>
+    <button id="today" type="button">今日</button>
+    <button id="tomorrow" type="button">明日</button>
+    <button id="next" type="button">翌日</button>
+  </section>
+  <div id="inputMsg" class="err" role="status" hidden></div>
+
+  <section class="card" id="answer" aria-live="polite"></section>
+  <section class="lucky" id="lucky" aria-live="polite"></section>
+  <section class="profile" id="profile"></section>
+
+  <details class="fold" id="tripFold"><summary>行き先から調べる（自宅・行き先の方位と距離）</summary>
+  <section class="tripbar" aria-label="お出かけの条件">
+    <label class="f" for="mode">目的<select id="mode"></select></label>
+    <label class="f" for="home">自宅<select id="home"></select></label>
+    <label class="f" for="dest">行き先<select id="dest"></select></label>
+    <label class="f" for="homeCoord">自宅の座標（任意）<input type="text" id="homeCoord" class="coord" inputmode="text" autocomplete="off" placeholder="35.6812, 139.7671"></label>
+    <label class="f" for="destCoord">行き先の座標（任意）<input type="text" id="destCoord" class="coord" inputmode="text" autocomplete="off" placeholder="35.6902, 139.7671"></label>
+    <label style="font-size:14px;padding-bottom:8px"><input type="checkbox" id="magnetic"> 磁北で見る</label>
+    <div class="mapguide" style="flex:1 1 100%">
+      <a class="maplink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Googleマップを開く</a>
+      <span class="muted">近距離は座標を入れてください。地図で地点を右クリック（スマホは長押し）すると緯度経度をコピーできます。座標は都道府県より優先します。</span>
+    </div>
+    <div class="block" style="flex:1 1 280px">
+      <div id="tripNote" class="lead"></div>
+    </div>
+  </section>
+  </details>
+
+  <section class="main">
+    <div class="boardcol">
+      <div class="segs" id="boardTabs" role="group" aria-label="表示する盤">
+        <button type="button" data-k="day" aria-pressed="true">日盤</button>
+        <button type="button" data-k="month" aria-pressed="false">月盤</button>
+        <button type="button" data-k="year" aria-pressed="false">年盤</button>
+      </div>
+      <svg class="board" id="board" viewBox="0 0 400 400" role="img" aria-label="日盤"></svg>
+      <div class="legend">
+        <span><i style="background:var(--best-bg)"></i>最大吉</span>
+        <span><i style="background:var(--good-bg)"></i>吉</span>
+        <span><i class="v-semi" style="background:color-mix(in srgb, var(--good-bg) 45%, var(--plain-bg))"></i>準吉</span>
+        <span><i style="background:var(--plain-bg)"></i>吉凶なし</span>
+        <span><i style="background:var(--bad-bg)"></i>凶</span>
+      </div>
+      <div class="muted" style="text-align:center">南が上。扇は選んだ盤の判定、外周の帯は目的に応じた総合判定です。</div>
+    </div>
+    <div class="rightcol">
+      <h2 id="dayTitle"></h2>
+      <div class="summary" id="summary"></div>
+      <details class="fold"><summary>方位ごとの詳しい判定（日・月・年）</summary><div class="tablewrap"><table id="dirs"></table></div></details>
+      <div class="block" id="yuuki"></div>
+      <details class="opts" style="display:grid;gap:10px">
+        <summary>判定の設定</summary>
+        <label class="f" for="optTravelYear" id="travelYearRow" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="optTravelYear"> 旅行・神社参拝でも年盤を重ねて確認する</label>
+        <label class="f" for="optTaichu">定位対冲の判定（水火殺は、一白の南と九紫の北）
+          <select id="optTaichu"><option value="all">すべての定位対冲を凶にする</option><option value="suika">水火殺のみ凶にする</option><option value="none">定位対冲は凶にしない</option></select></label>
+        <label class="f" for="optGoou">五黄中宮の日の判定
+          <select id="optGoou"><option value="normal">通常判定（全方位を凶にしない）</option><option value="all">全方位を凶にする</option></select></label>
+        <label class="f" for="optMinDist">方位を取る最低移動距離
+          <select id="optMinDist"><option value="0.5">500m</option><option value="0.75">750m</option><option value="1">1km</option><option value="5">5km</option><option value="10">10km</option><option value="50">50km</option></select></label>
+        <div id="ruleNow" class="lead" style="font-size:calc(13px * var(--fs));color:var(--sub);line-height:1.8"></div>
+      </details>
+    </div>
+  </section>
+
+  <section style="display:grid;gap:12px">
+    <div class="calhead">
+      <h2 id="calTitle"></h2>
+      <div class="filters" id="filters" role="group" aria-label="方位で絞り込む"></div>
+    </div>
+    <div class="tablewrap"><table id="cal"></table></div>
+    <div id="nextDays" class="lead"></div>
+    <div class="muted">行を押すと、その日の盤を表示します。方位のボタンで、その方位が総合で吉の日だけを強調できます。</div>
+  </section>
+
+  <details class="fold" aria-label="距離別の行き先の例"><summary>距離別の行き先の例</summary>
+  <section class="block">
+    <div id="placesNote" class="muted"></div>
+    <div class="tablewrap"><table id="places"></table></div>
+  </section></details>
+
+  <footer class="foot">
+    <div class="notice"><b>ご利用にあたって</b><br>このツールの結果は九星気学の考え方をもとにした参考情報です。科学的な根拠や、結果を保証するものではありません。大切な判断は、ご自身の責任でお決めください。入力した生年月日は、この端末の中だけで計算し、外部には送信しません。</div>
+    <div class="notice">
+      <label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input type="checkbox" id="keep" style="margin-top:6px"><span><b>この端末に生年月日を保存する</b><br><span class="muted">オンにすると、次回開いたときに生年月日が入った状態になります。共有の端末では使わないでください。</span></span></label>
+    </div>
+  </footer>
+</div>
+<script>
+window.addEventListener('error',function(e){ var b=document.getElementById('jsErr'); if(!b) return; b.hidden=false; b.textContent='うまく動かない部分があります。この文章を画面の写真ごとお知らせください: '+(e.message||'エラー'); });
+</script>
+<script>
+const STAR = [null,'一白','二黒','三碧','四緑','五黄','六白','七赤','八白','九紫'];
+const ELEMENT = [null,'水','土','木','木','土','金','金','土','火'];
+const GEN = {木:'火',火:'土',土:'金',金:'水',水:'木'};
+const KAN = '甲乙丙丁戊己庚辛壬癸', SHI = '子丑寅卯辰巳午未申酉戌亥';
+// 飛泊順。index = 中宮からの歩数
+const FLIGHT = ['中','北西','西','北東','南','北','南西','東','南東'];
+const OPP = {北:'南',南:'北',東:'西',西:'東',北東:'南西',南西:'北東',北西:'南東',南東:'北西'};
+const HOME = {北:1,南西:2,東:3,南東:4,北西:6,西:7,北東:8,南:9};
+const BRANCH_DIR = ['北','北東','北東','東','南東','南東','南','南西','南西','西','北西','北西'];
+const JIE = [315,345,15,45,75,105,135,165,195,225,255,285]; // 立春〜小寒
+const JIE_MONTH = [2,3,4,5,6,7,8,9,10,11,12,1];
+const DAY = 864e5, REF_KOSHI = Date.UTC(2026,11,16)/DAY; // 2026-12-16 甲子
+
+const wrap9 = n => ((n-1)%9+9)%9+1;
+const dayNum = (y,m,d) => Date.UTC(y,m-1,d)/DAY;
+const fromNum = n => { const t=new Date(n*DAY); return {y:t.getUTCFullYear(),m:t.getUTCMonth()+1,d:t.getUTCDate(),w:t.getUTCDay()}; };
+const parse = s => { const a=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return a?dayNum(+a[1],+a[2],+a[3]):null; };
+const fmt = n => { const t=fromNum(n); return `${t.y}-${String(t.m).padStart(2,'0')}-${String(t.d).padStart(2,'0')}`; };
+
+// 太陽黄経（Meeus 簡略式）
+function sunLon(jd){
+  const T=(jd-2451545)/36525, r=Math.PI/180;
+  const L=280.46646+36000.76983*T+.0003032*T*T, M=(357.52911+35999.05029*T-.0001537*T*T)*r;
+  const C=(1.914602-.004817*T)*Math.sin(M)+(.019993-.000101*T)*Math.sin(2*M)+.000289*Math.sin(3*M);
+  const om=(125.04-1934.136*T)*r;
+  return ((L+C-.00569-.00478*Math.sin(om))%360+360)%360;
+}
+const termCache = new Map();
+// 指定黄経に達する日（JSTの通し日）。approxは目安の通し日
+function termDay(lon,approx){
+  const key=lon+':'+approx; if(termCache.has(key)) return termCache.get(key);
+  let jd=approx+2440587.5;
+  for(let i=0;i<8;i++){ let diff=lon-sunLon(jd); diff=((diff+180)%360+360)%360-180; jd+=diff/.9856; }
+  const n=Math.floor(jd-2440587.5+9/24); // UT→JST
+  termCache.set(key,n); return n;
+}
+const jieDay = (y,i) => { // i: 0=立春 … 11=翌年の小寒
+  const m=JIE_MONTH[i], yy=i===11?y+1:y;
+  return termDay(JIE[i],dayNum(yy,m,i===11?6:6));
+};
+const solstice = (y,winter) => termDay(winter?270:90,dayNum(y,winter?12:6,21));
+const nearestKoshi = s => REF_KOSHI+60*Math.round((s-REF_KOSHI)/60);
+
+function dayStar(n){
+  const y=fromNum(n).y, list=[];
+  for(let k=y-1;k<=y+1;k++){ list.push({n:nearestKoshi(solstice(k,false)),yang:false}); list.push({n:nearestKoshi(solstice(k,true)),yang:true}); }
+  list.sort((a,b)=>a.n-b.n);
+  let i=list.length-2; while(i>0 && list[i].n>n) i--;
+  const a=list[i], b=list[i+1], len=b.n-a.n, d=n-a.n;
+  if(len>180 && d>=len-30){ // 閏: 次の甲子へ逆算
+    const back=b.n-n;
+    return {star:wrap9(b.yang?1-back:9+back),yang:b.yang,leap:true};
+  }
+  return {star:wrap9(a.yang?1+d:9-d),yang:a.yang,leap:false};
+}
+const ganzhi = n => { const i=((n-REF_KOSHI)%60+60)%60; return {i,name:KAN[i%10]+SHI[i%12],branch:i%12}; };
+
+function kigakuMonth(n){ // {year,idx} idx 0=寅月
+  let y=fromNum(n).y;
+  if(n<jieDay(y,0)) y--;
+  let idx=0; for(let i=1;i<12;i++) if(n>=jieDay(y,i)) idx=i;
+  return {year:y,idx};
+}
+const yearStar = y => wrap9(11-y%9);
+const monthStar = (y,idx) => { const ys=yearStar(y), start=[8,2,5][(ys-1)%3]; return wrap9(start-idx); };
+const yearBranch = y => ((y-4)%12+12)%12;
+const monthBranch = idx => (2+idx)%12;
+
+function pan(center){ const o={}; FLIGHT.forEach((dir,k)=>{ o[dir]=wrap9(center+k); }); return o; }
+function friends(self){
+  const s=new Set();
+  for(let t=1;t<=9;t++){ if(t===self||t===5) continue;
+    const a=ELEMENT[self], b=ELEMENT[t];
+    if(a===b||GEN[a]===b||GEN[b]===a) s.add(t); }
+  return s;
+}
+function judge(center,branch,honmei,getsumei,kind,opts){
+  const p=pan(center), good=friends(honmei), mGood=friends(getsumei), rows={}; opts=opts||{};
+  let goou=null, honDir=null;
+  for(const d in OPP){ if(p[d]===5) goou=d; if(p[d]===honmei) honDir=d; }
+  const ha=OPP[BRANCH_DIR[branch]], haName={day:'日破',month:'月破',year:'歳破'}[kind];
+  for(const d in OPP){
+    const star=p[d], bad=[];
+    if(center===5 && opts.goouAll) bad.push('五黄中宮');
+    if(d===goou) bad.push('五黄殺');
+    if(goou&&d===OPP[goou]) bad.push('暗剣殺');
+    if(d===honDir) bad.push('本命殺');
+    if(honDir&&d===OPP[honDir]) bad.push('本命的殺');
+    if(d===ha) bad.push(haName);
+    if(kind==='day'&&star===HOME[OPP[d]]){
+      const suika=(d==='南'&&star===1)||(d==='北'&&star===9);
+      if(opts.taichu==='all') bad.push(suika?'水火殺':'定位対冲');
+      else if(opts.taichu==='suika'&&suika) bad.push('水火殺');
+    }
+    const v=bad.length?'bad':good.has(star)?(mGood.has(star)?'best':'good'):'plain';
+    rows[d]={star,bad,v};
+  }
+  return {center,rows};
+}
+function profile(birth){
+  const k=kigakuMonth(birth), honmei=yearStar(k.year), getsumei=monthStar(k.year,k.idx);
+  return {honmei,getsumei,year:k.year,good:[...friends(honmei)],best:[...friends(honmei)].filter(s=>friends(getsumei).has(s))};
+}
+function dayInfo(n,prof,opts){
+  const ds=dayStar(n), g=ganzhi(n), k=kigakuMonth(n);
+  return {n,ds,g,k,
+    day:judge(ds.star,g.branch,prof.honmei,prof.getsumei,'day',opts),
+    month:judge(monthStar(k.year,k.idx),monthBranch(k.idx),prof.honmei,prof.getsumei,'month',opts),
+    year:judge(yearStar(k.year),yearBranch(k.year),prof.honmei,prof.getsumei,'year',opts)};
+}
+// 目的ごとに重ねる盤
+let TRAVEL_YEAR=false;
+function setTravelYear(v){ TRAVEL_YEAR=!!v; }
+const MODES = {
+  day:{label:'毎日の吉方取り',boards:['day'],note:'750m以上離れた場所で飲食するなど、日常の方位取りに使います。日盤を中心に判定します。'},
+  stay:{label:'旅行・神社参拝',get boards(){ return TRAVEL_YEAR?['year','month','day']:['month','day'] },note:'日帰りや宿泊旅行、神社参拝の吉方位を調べます。月盤と日盤を中心に判定し、下の設定で年盤も重ねられます。'},
+  move:{label:'引っ越し・移転',boards:['year','month'],note:'年盤と月盤を重視して、新居や事務所の方位と移動時期を判定します。日盤は入居日選びの参考に見てください。'}
+};
+const BOARD_NAME = {day:'日',month:'月',year:'年'};
+function overall(info,mode){
+  const o={}, boards=MODES[mode].boards;
+  for(const d in OPP){
+    const rs=boards.map(b=>info[b].rows[d]), bad=[];
+    boards.forEach((b,i)=>rs[i].bad.forEach(x=>bad.push(BOARD_NAME[b]+'盤 '+x)));
+    let v='plain';
+    if(bad.length) v='bad';
+    else if(rs.every(r=>r.v==='best')) v='best';
+    else if(rs.every(r=>r.v==='best'||r.v==='good')) v='good';
+    else if(rs.some(r=>r.v==='best'||r.v==='good')) v='semi';
+    o[d]={v,bad};
+  }
+  return o;
+}
+// 行き先の例: 主な都市・観光地の代表地点（概略の座標）
+const PLACES = [['札幌',43.06,141.35],['小樽',43.19,141.00],['函館',41.77,140.73],['旭川',43.77,142.37],['富良野',43.34,142.38],['釧路',42.98,144.38],['登別温泉',42.50,141.15],['洞爺湖',42.57,140.82],
+  ['青森',40.82,140.74],['弘前',40.60,140.46],['八戸',40.51,141.49],['盛岡',39.70,141.15],['平泉',38.99,141.11],['仙台',38.27,140.87],['松島',38.37,141.06],['秋田',39.72,140.10],['角館',39.59,140.56],['山形',38.24,140.36],['銀山温泉',38.57,140.53],['福島',37.75,140.47],['会津若松',37.49,139.93],
+  ['水戸',36.37,140.47],['つくば',36.08,140.11],['宇都宮',36.56,139.88],['日光',36.75,139.60],['那須',37.09,139.97],['前橋',36.39,139.06],['高崎',36.32,139.00],['草津温泉',36.62,138.60],['伊香保温泉',36.50,138.92],
+  ['大宮',35.91,139.62],['川越',35.92,139.49],['秩父',35.99,139.09],['千葉',35.61,140.12],['成田',35.78,140.32],['舞浜',35.63,139.88],['鴨川',35.11,140.10],['銚子',35.73,140.83],
+  ['東京駅',35.68,139.77],['新宿',35.69,139.70],['浅草',35.71,139.80],['八王子',35.66,139.32],['高尾山',35.63,139.24],['横浜',35.45,139.64],['鎌倉',35.32,139.55],['江の島',35.30,139.48],['横須賀',35.28,139.67],['小田原',35.26,139.16],['箱根湯本',35.23,139.10],
+  ['甲府',35.66,138.57],['河口湖',35.50,138.76],['新潟',37.90,139.02],['佐渡',38.08,138.44],['富山',36.70,137.21],['金沢',36.56,136.66],['福井',36.06,136.22],['東尋坊',36.24,136.13],['長野',36.65,138.18],['軽井沢',36.34,138.63],['松本',36.24,137.97],['上高地',36.25,137.64],
+  ['岐阜',35.42,136.76],['高山',36.14,137.25],['白川郷',36.26,136.91],['犬山',35.39,136.94],['静岡',34.97,138.39],['熱海',35.10,139.07],['伊東',34.97,139.10],['修善寺',34.97,138.93],['下田',34.68,138.94],['浜松',34.70,137.73],['名古屋',35.17,136.88],
+  ['伊勢神宮',34.46,136.73],['津',34.73,136.51],['大津',35.00,135.87],['彦根',35.27,136.25],['京都',34.99,135.76],['嵐山',35.01,135.68],['宇治',34.89,135.80],['天橋立',35.57,135.19],['大阪',34.70,135.50],['神戸',34.69,135.20],['有馬温泉',34.80,135.25],['姫路',34.83,134.69],['城崎温泉',35.63,134.81],['奈良',34.68,135.83],['吉野',34.37,135.86],['高野山',34.21,135.59],['和歌山',34.23,135.17],['白浜',33.68,135.35],['熊野本宮',33.84,135.77],
+  ['鳥取',35.50,134.24],['松江',35.47,133.05],['出雲大社',35.40,132.69],['岡山',34.67,133.92],['倉敷',34.60,133.77],['尾道',34.41,133.20],['広島',34.40,132.46],['宮島',34.30,132.32],['山口',34.19,131.47],['萩',34.41,131.40],['下関',33.96,130.94],
+  ['徳島',34.07,134.55],['高松',34.34,134.05],['琴平',34.19,133.82],['松山',33.84,132.77],['道後温泉',33.85,132.79],['高知',33.56,133.53],
+  ['博多',33.59,130.42],['太宰府',33.52,130.53],['小倉',33.88,130.88],['佐賀',33.25,130.30],['嬉野温泉',33.10,129.99],['長崎',32.75,129.88],['佐世保',33.18,129.72],['熊本',32.80,130.71],['阿蘇',32.88,131.10],['大分',33.24,131.61],['別府',33.28,131.49],['由布院',33.26,131.36],['宮崎',31.91,131.42],['高千穂',32.71,131.31],['鹿児島',31.60,130.56],['指宿',31.24,130.64],['屋久島',30.34,130.52],['那覇',26.21,127.68],['名護',26.59,127.98],['石垣島',24.34,124.16]];
+const BANDS = [[0,50,'50km圏内（日帰りの目安）'],[50,100,'50〜100km'],[100,300,'100〜300km'],[300,700,'300〜700km'],[700,99999,'700km以上']];
+// 距離帯ごとに、総合判定のよい順・近い順で並べる
+function placesByBand(home,ov,magnetic,perBand){
+  const rank={best:0,good:1,semi:2,plain:3,bad:4};
+  const all=PLACES.map(p=>{ const r=route(home,p,magnetic); return {name:p[0],lat:p[1],lon:p[2],km:r.km,dir:r.dir,edge:r.edge,v:ov[r.dir].v}; }).filter(p=>p.km>=1);
+  return BANDS.map(([lo,hi,label])=>({label,list:all.filter(p=>p.km>=lo&&p.km<hi).sort((a,b)=>rank[a.v]-rank[b.v]||a.km-b.km).slice(0,perBand)}));
+}
+const PREFS = [['北海道',43.06,141.35],['青森県',40.82,140.74],['岩手県',39.70,141.15],['宮城県',38.27,140.87],['秋田県',39.72,140.10],['山形県',38.24,140.36],['福島県',37.75,140.47],['茨城県',36.34,140.45],['栃木県',36.57,139.88],['群馬県',36.39,139.06],['埼玉県',35.86,139.65],['千葉県',35.61,140.12],['東京都',35.69,139.69],['神奈川県',35.45,139.64],['新潟県',37.90,139.02],['富山県',36.70,137.21],['石川県',36.59,136.63],['福井県',36.07,136.22],['山梨県',35.66,138.57],['長野県',36.65,138.18],['岐阜県',35.39,136.72],['静岡県',34.98,138.38],['愛知県',35.18,136.91],['三重県',34.73,136.51],['滋賀県',35.00,135.87],['京都府',35.02,135.76],['大阪府',34.69,135.52],['兵庫県',34.69,135.18],['奈良県',34.69,135.83],['和歌山県',34.23,135.17],['鳥取県',35.50,134.24],['島根県',35.47,133.05],['岡山県',34.66,133.93],['広島県',34.40,132.46],['山口県',34.19,131.47],['徳島県',34.07,134.56],['香川県',34.34,134.04],['愛媛県',33.84,132.77],['高知県',33.56,133.53],['福岡県',33.61,130.42],['佐賀県',33.25,130.30],['長崎県',32.74,129.87],['熊本県',32.79,130.74],['大分県',33.24,131.61],['宮崎県',31.91,131.42],['鹿児島県',31.56,130.56],['沖縄県',26.21,127.68]];
+// 日本の西偏の近似（度）。国土地理院の2次式の形
+function declination(lat,lon){
+  const p=lat-37, l=lon-138;
+  return (477.4+18.75*p-6.761*l-.059*p*p-.014*p*l-.579*l*l)/60;
+}
+function route(a,b,magnetic){
+  const r=Math.PI/180, p1=a[1]*r, p2=b[1]*r, dl=(b[2]-a[2])*r;
+  const h=Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+  const km=2*6371*Math.asin(Math.sqrt(h));
+  let deg=(Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/r+360)%360;
+  if(magnetic) deg=(deg+declination(a[1],a[2]))%360;
+  const dir=deg<15||deg>=345?'北':deg<75?'北東':deg<105?'東':deg<165?'南東':deg<195?'南':deg<255?'南西':deg<285?'西':'北西';
+  const edge=[15,75,105,165,195,255,285,345].some(x=>Math.abs(deg-x)<3);
+  return {km,deg,dir,edge};
+}
+function parseCoord(s){
+  const m=/(-?\d{1,3}\.\d+)\s*[,，、\s]\s*(-?\d{1,3}\.\d+)/.exec(s||'');
+  if(!m) return null;
+  const lat=+m[1], lon=+m[2];
+  return Math.abs(lat)<=90&&Math.abs(lon)<=180?[lat,lon]:null;
+}
+const fmtDist=km=>km<1?`約${Math.round(km*1000)}m`:km<10?`約${km.toFixed(1)}km`:`約${Math.round(km)}km`;
+const STAR_TEXT = [null,
+  '柔軟で粘り強く、人の気持ちをくみ取るのが得意です。抱え込むと停滞しやすいので、早めに相談すると流れが戻ります。',
+  '面倒見がよく堅実で、支える役割で力を発揮します。慎重になりすぎて決断が遅れることがあります。',
+  '行動が早く明るく、新しいことに強いタイプです。勢いで始めて続かないことがあるので、仕上げを意識すると伸びます。',
+  '穏やかで人付き合いが上手く、信用から縁が広がります。迷いやすいので、基準を決めておくと楽になります。',
+  '統率力があり逆境に強いタイプです。我の強さが出ると孤立しやすいので、任せる場面を作ると安定します。',
+  '責任感と誇りが強く、人の上に立つと力を出します。完璧を求めすぎて自分も周りも疲れることがあります。',
+  '社交的で話がうまく、楽しむ力があります。出費や言いすぎに気をつけると信頼が積み上がります。',
+  '粘り強く、蓄えることと変化の節目に強いタイプです。頑固になると機会を逃すことがあります。',
+  '直感と美的感覚に優れ、華やかさがあります。熱しやすく冷めやすいので、続ける仕組みを持つと成果が残ります。'];
+const YUUKI = [null,'温泉や水辺で過ごし、その土地の水を飲む','その土地の米や野菜を食べ、田園を歩く','朝の散歩や音楽を楽しみ、新しいことを始める','木立の中を歩き、人に会って縁を広げる',null,'神社仏閣に参拝し、高い場所から景色を見る','おいしい食事や喫茶を、人と一緒に楽しむ','山に登り、家族や親族と過ごす','美術館を巡り、南向きの明るい場所で過ごす'];
+const PALACE = {
+  中:['中宮','節目の時期です。注目を集める一方で波も大きいので、無理な拡大は控えます。'],
+  北西:['乾宮','実力が認められ、責任ある役割が回ってくる充実の時期です。'],
+  西:['兌宮','収穫と楽しみの時期です。人付き合いが増えるので出費に気をつけます。'],
+  北東:['艮宮','変化と転機の時期です。方向を見直すのに向いています。'],
+  南:['離宮','物事が明るみに出る時期です。評価も別れも表に出やすくなります。'],
+  北:['坎宮','運気の底にあたる時期です。挑戦より休養と足場固めを優先します。'],
+  南西:['坤宮','地道に準備を重ねる時期です。次の芽のために基礎を整えます。'],
+  東:['震宮','動き出す時期です。温めていたことを始めるのに向いています。'],
+  南東:['巽宮','信用と縁が広がる時期です。遠方との話や交渉が進みやすくなります。']};
+function palaceOf(center,star){ const p=pan(center); return FLIGHT.find(d=>p[d]===star); }
+function relation(a,b){
+  const x=ELEMENT[a], y=ELEMENT[b];
+  if(x===y) return {v:a===b?'good':'best',label:a===b?'同じ星':'比和'};
+  if(GEN[x]===y||GEN[y]===x) return {v:'best',label:'相生'};
+  return {v:'bad',label:'相剋'};
+}
+// 四柱推命
+const STEM_EL='木木火火土土金金水水', BRANCH_EL='水土木木土火火土金金土水', ELS=['木','火','土','金','水'];
+const TSUHEN=[['比肩','劫財'],['食神','傷官'],['偏財','正財'],['偏官','正官'],['偏印','印綬']];
+const STEM_TEXT={甲:'まっすぐ伸びる大樹。信念が強く、人を率います。',乙:'しなやかな草花。協調しながら粘り強く伸びます。',丙:'照らす太陽。明るく開放的で、周りを元気にします。',丁:'灯す炎。内に情熱を秘め、細やかに人を導きます。',戊:'どっしりした山。包容力があり、信頼を集めます。',己:'作物を育てる田畑。面倒見がよく、人を育てます。',庚:'鍛える前の鉄。決断力があり、改革に向きます。',辛:'磨かれた宝石。繊細で美意識が高く、品があります。',壬:'流れる大河。発想が大きく、変化に強いタイプです。',癸:'潤す雨露。思慮深く、静かに周囲を支えます。'};
+const tsuhen=(dm,s)=>{ const diff=(ELS.indexOf(STEM_EL[s])-ELS.indexOf(STEM_EL[dm])+5)%5; return TSUHEN[diff][dm%2===s%2?0:1]; };
+function pillars(birth,hour){
+  const k=kigakuMonth(birth), yi=((k.year-4)%60+60)%60, ys=yi%10, g=ganzhi(birth), ds=g.i%10;
+  const out={year:{s:ys,b:yi%12},month:{s:((ys%5)*2+2+k.idx)%10,b:(2+k.idx)%12},day:{s:ds,b:g.branch}};
+  if(hour!==null){ const hb=Math.floor((hour+1)/2)%12; out.hour={s:((ds%5)*2+hb)%10,b:hb}; }
+  const count={木:0,火:0,土:0,金:0,水:0};
+  for(const key in out){ count[STEM_EL[out[key].s]]++; count[BRANCH_EL[out[key].b]]++; }
+  const min=Math.min(...ELS.map(e=>count[e]));
+  return {p:out,count,lack:ELS.filter(e=>count[e]===min),dm:ds};
+}
+const koubou = i => { const xun=Math.floor(i/10), a=(10-2*xun+12)%12; return [a,(a+1)%12]; };
+// 六曜: (旧月+旧日) mod 6。旧暦は新月（Meeus）と中気からJSTで算出
+const ROKU=['大安','赤口','先勝','友引','先負','仏滅'];
+function newMoonDay(k){
+  const T=k/1236.85, r=Math.PI/180, E=1-.002516*T;
+  const M=(2.5534+29.1053567*k)*r, P=(201.5643+385.81693528*k+.0107582*T*T)*r, F=(160.7108+390.67050284*k-.0016118*T*T)*r, O=(124.7746-1.56375588*k+.0020672*T*T)*r, s=Math.sin;
+  const jde=2451550.09766+29.530588861*k+.00015437*T*T-.4072*s(P)+.17241*E*s(M)+.01608*s(2*P)+.01039*s(2*F)+.00739*E*s(P-M)-.00514*E*s(P+M)+.00208*E*E*s(2*M)-.00111*s(P-2*F)-.00057*s(P+2*F)+.00056*E*s(2*P+M)-.00042*s(3*P)+.00042*E*s(M+2*F)+.00038*E*s(M-2*F)-.00024*E*s(2*P-M)-.00017*s(O);
+  return Math.floor(jde-2440587.5+9/24-70/86400);
+}
+function lunarMonthNo(k){
+  const a=newMoonDay(k), b=newMoonDay(k+1), jd=n=>n+2440587.5-9/24;
+  const l0=sunLon(jd(a)); let l1=sunLon(jd(b)); if(l1<l0) l1+=360;
+  const c=Math.ceil(l0/30)*30;
+  return c<l1 ? ((c%360)/30+1)%12+1 : lunarMonthNo(k-1); // 中気なしは閏月
+}
+function lunar(n){
+  let k=Math.floor((n-dayNum(2000,1,6))/29.530588);
+  while(newMoonDay(k)>n) k--;
+  while(newMoonDay(k+1)<=n) k++;
+  return {m:lunarMonthNo(k),d:n-newMoonDay(k)+1};
+}
+function rokuyo(n){ const l=lunar(n); return ROKU[(l.m+l.d)%6]; }
+// 算命学
+const ZOKAN={子:[['癸',99]],丑:[['癸',9],['辛',12],['己',99]],寅:[['戊',7],['丙',14],['甲',99]],卯:[['乙',99]],辰:[['乙',9],['癸',12],['戊',99]],巳:[['戊',5],['庚',14],['丙',99]],午:[['己',19],['丁',99]],未:[['丁',9],['乙',12],['己',99]],申:[['戊',10],['壬',13],['庚',99]],酉:[['辛',99]],戌:[['辛',9],['丁',12],['戊',99]],亥:[['甲',12],['壬',99]]};
+const zokan=(b,days)=>KAN.indexOf(ZOKAN[SHI[b]].find(z=>days<=z[1])[0]);
+const MAIN_STAR={比肩:'貫索星',劫財:'石門星',食神:'鳳閣星',傷官:'調舒星',偏財:'禄存星',正財:'司禄星',偏官:'車騎星',正官:'牽牛星',偏印:'龍高星',印綬:'玉堂星'};
+const MAIN_TEXT={貫索星:'自分の領域を守り抜く、独立心と粘りの星です。',石門星:'仲間を束ねて協調する、和合と政治力の星です。',鳳閣星:'自然体で楽しみ、表現する、おおらかな星です。',調舒星:'感受性が鋭く、孤高に美を追う芸術の星です。',禄存星:'人に与えて引き寄せる、愛情と回転財の星です。',司禄星:'こつこつ蓄える、家庭と堅実の星です。',車騎星:'まっすぐ前に進む、行動と攻撃の星です。',牽牛星:'役割と名誉を重んじる、責任と自制の星です。',龍高星:'未知に挑み、型を変える、改革と放浪の星です。',玉堂星:'学び伝える、理性と伝統の星です。'};
+const JUNI_BASE={甲:11,乙:6,丙:2,丁:9,戊:2,己:9,庚:5,辛:0,壬:8,癸:3}; // 長生の支
+const JUNI=[['天貴星',9,'吸収の早い学びの時期'],['天恍星',7,'夢と憧れに動く思春期'],['天南星',10,'批判精神と勢いの青年期'],['天禄星',11,'現実感覚の安定した壮年期'],['天将星',12,'最大のエネルギーをもつ頭領期'],['天堂星',8,'引いて見守る老成期'],['天胡星',4,'感性と夢想の病人期'],['天極星',2,'無欲で純粋な入滅期'],['天庫星',5,'探究とこだわりの墓守期'],['天馳星',1,'瞬発力に優れた霊魂期'],['天報星',3,'多才で変化に富む胎児期'],['天印星',6,'愛され受け入れられる赤子期']];
+function juni(dm,b){ const k=KAN[dm], yang=dm%2===0, off=yang?(b-JUNI_BASE[k]+12)%12:(JUNI_BASE[k]-b+12)%12; return JUNI[off]; }
+const TENCHU_TEXT={戌亥:'精神面が強く、目に見えないものを大切にする傾向とされます。',申酉:'行動的で初代運が強く、自力で切り開く傾向とされます。',午未:'将来や目上との縁に波があり、晩年に向けて自立する傾向とされます。',辰巳:'波乱に強く、現実離れした発想力をもつ傾向とされます。',寅卯:'現実的で、実行に長ける一方、任せる場面が課題とされます。',子丑:'目下との縁に波があり、晩年に努力が実る傾向とされます。'};
+function sanmei(birth){
+  const k=kigakuMonth(birth), days=birth-jieDay(k.year,k.idx)+1, p=pillars(birth,null).p, dm=p.day.s;
+  const z={year:zokan(p.year.b,days),month:zokan(p.month.b,days),day:zokan(p.day.b,days)};
+  const star=s=>MAIN_STAR[tsuhen(dm,s)];
+  return {p,z,days,dm,tc:koubou(ganzhi(birth).i),
+    main:{頭:star(p.year.s),胸:star(z.month),腹:star(p.month.s),左手:star(z.year),右手:star(z.day)},
+    sub:{左肩:juni(dm,p.year.b),右足:juni(dm,p.month.b),左足:juni(dm,p.day.b)}};
+}
+const POS_TEXT={頭:'目上・親・上司との関係。若い頃の環境や目指す方向',胸:'あなた自身の本質。人生の軸になる中心星',腹:'目下・子ども・部下との関係。行動の表れ方',右手:'配偶者や家庭での姿。身近な人に見せる顔',左手:'友人・兄弟・仕事仲間との関係。社会での顔'};
+const HONNOU={貫索星:'守備',石門星:'守備',鳳閣星:'伝達',調舒星:'伝達',禄存星:'引力',司禄星:'引力',車騎星:'攻撃',牽牛星:'攻撃',龍高星:'習得',玉堂星:'習得'};
+const HONNOU_ORDER=['守備','伝達','引力','攻撃','習得'];
+const HONNOU_TEXT={守備:'自分や仲間を守る力。自立心と協調性に表れます',伝達:'気持ちや考えを外に伝える力。表現や感性に表れます',引力:'人やお金を引き寄せる力。愛情や蓄えに表れます',攻撃:'目標に向かって進む力。行動力や責任感に表れます',習得:'学んで身につける力。知恵や創造性に表れます'};
+// [長所, 課題, 活かし方]
+const STAR_DETAIL={
+  貫索星:['マイペースで独立心が強く、決めたことをやり抜く','頑固になり、人に頼るのが苦手','自分の裁量で進められる仕事や専門分野'],
+  石門星:['人の輪をつくり、協調しながら物事を動かす','周りに合わせすぎて自分を見失う','チームづくりや交渉、組織の調整役'],
+  鳳閣星:['自然体で物事を楽しみ、見たままを伝える','のんびりしすぎて機会を逃す','観察して伝える仕事、食や趣味の世界'],
+  調舒星:['感性が鋭く、独自の美意識を持つ','感情の波が大きく、孤独を感じやすい','創作や表現、一人で深める仕事'],
+  禄存星:['面倒見がよく、人を引きつける魅力がある','見栄やお節介が出やすい','人を助ける仕事や、人と関わる営業'],
+  司禄星:['堅実にこつこつ積み上げ、家庭や財を守る','変化に慎重すぎて小さくまとまる','管理や経理など、継続が生きる仕事'],
+  車騎星:['行動が早く正直で、困難にも立ち向かう','短気でせっかちになりやすい','体を動かす仕事や現場の第一線'],
+  牽牛星:['責任感が強く、品格と信用を大切にする','体面やプライドにとらわれる','組織の中で役割を担う仕事'],
+  龍高星:['発想が豊かで、未知のことに挑む','飽きっぽく、型にはまるのを嫌う','企画や研究、海外や旅に関わる仕事'],
+  玉堂星:['学ぶことが好きで、筋道を立てて考える','理屈っぽく保守的になりやすい','教育や専門知識を生かす仕事']};
+const JIE_NAME=['立春','啓蟄','清明','立夏','芒種','小暑','立秋','白露','寒露','立冬','大雪','小寒'];
+const jieOf=(y,idx)=>idx>11?jieDay(y+1,idx-12):jieDay(y,idx);
+// 天中殺の年: 年支が天中殺の2支にあたる2年間（立春区切り）。月: 2支にあたる2か月（節入り区切り）
+function tenchuPeriods(birth,from){
+  const tc=koubou(ganzhi(birth).i), k=kigakuMonth(from), years=[], months=[];
+  for(let y=k.year-1;y<=k.year+24&&years.length<2;y++){
+    if(yearBranch(y)!==tc[0]) continue;
+    const s=jieDay(y,0), e=jieDay(y+2,0)-1;
+    if(e>=from) years.push({s,e,label:`${y}〜${y+1}年`});
+  }
+  const idx=(tc[0]-2+12)%12;
+  for(let y=k.year-1;y<=k.year+2&&months.length<2;y++){
+    const s=jieOf(y,idx), e=jieOf(y,idx+2)-1;
+    if(e>=from) months.push({s,e,label:`${JIE_NAME[idx]}から${JIE_NAME[(idx+2)%12]}の前日まで`});
+  }
+  return {tc,years,months};
+}
+// 大運: 年干の陰陽と性別で順逆を決め、節入りまでの日数÷3を立運とする
+function daiun(birth,male){
+  const k=kigakuMonth(birth), p=pillars(birth,null).p, dm=p.day.s, fwd=(p.year.s%2===0)===male;
+  const days=fwd?jieOf(k.year,k.idx+1)-birth:birth-jieDay(k.year,k.idx);
+  const start=Math.max(1,Math.round(days/3));
+  let mi=0; while(mi%10!==p.month.s||mi%12!==p.month.b) mi++;
+  const tc=koubou(ganzhi(birth).i), list=[];
+  for(let j=1;j<=10;j++){
+    const gi=((mi+(fwd?j:-j))%60+60)%60, s=gi%10, b=gi%12;
+    list.push({from:start+(j-1)*10,to:start+j*10-1,name:KAN[s]+SHI[b],main:MAIN_STAR[tsuhen(dm,s)],sub:juni(dm,b),tc:tc.includes(b)});
+  }
+  return {fwd,start,days,list};
+}
+const ageAt=(birth,n)=>{ const a=fromNum(birth), t=fromNum(n); return t.y-a.y-((t.m<a.m||(t.m===a.m&&t.d<a.d))?1:0); };
+// ラッキーアイテム: 星の象意に沿った小物
+const LUCKY = [null,
+  {theme:'水',color:'白・水色',num:'1・6',items:[['🧴','お気に入りの水筒'],['🛁','香りのよい入浴剤'],['🤍','やわらかいハンカチ'],['🖋️','なめらかに書けるペン'],['🍵','温かい飲み物'],['🌙','月モチーフの小物']]},
+  {theme:'大地',color:'黄・ベージュ',num:'5・10',items:[['☕','陶器のマグカップ'],['🍙','手作りのおにぎり'],['👜','布のトートバッグ'],['📒','使い慣れた手帳'],['🧶','コットンの小物'],['🌾','お米のおやつ']]},
+  {theme:'音と若葉',color:'青・若草色',num:'3・8',items:[['🎧','お気に入りのイヤホン'],['🔔','音の鳴るチャーム'],['🍊','柑橘の飴'],['📱','新しいスマホの壁紙'],['🌱','小さな観葉植物'],['🎵','朝に聴く一曲']]},
+  {theme:'風と縁',color:'緑・ミント',num:'3・8',items:[['🌸','やさしい香りのコロン'],['💌','一筆箋やレター'],['🎀','リボンの小物'],['🧣','軽いスカーフ'],['🌿','ハーブティー'],['🎐','扇子やしおり']]},
+  null,
+  {theme:'天と品格',color:'白・ゴールド',num:'4・9',items:[['⌚','お気に入りの腕時計'],['🧢','きれいめの帽子'],['💍','金色のアクセサリー'],['💼','整えた名刺入れやカードケース'],['🧤','上質な手袋や小物'],['🍰','少し贅沢なお菓子']]},
+  {theme:'喜びと実り',color:'赤・ピンク',num:'4・9',items:[['👛','お財布'],['🍬','小さなスイーツ'],['💄','ピンク系のリップ'],['🫖','ティーカップ'],['🪙','コインケース'],['🥂','乾杯したくなる飲み物']]},
+  {theme:'山と蓄え',color:'白・キャメル',num:'5・10',items:[['🔑','お気に入りのキーホルダー'],['👟','歩きやすい靴'],['🐷','小さな貯金箱'],['👝','小物を整えるポーチ'],['⛰️','山の写真やポストカード'],['🍠','さつまいものおやつ']]},
+  {theme:'光と美',color:'紫・赤',num:'2・7',items:[['🪞','小さな手鏡'],['🕶️','サングラス'],['📚','気になっている本'],['🕯️','アロマキャンドル'],['✨','きらめくアクセサリー'],['🎨','美術展のチケット']]}];
+function luckyItem(n,prof,info){
+  const mod=(x,m)=>((x%m)+m)%m, rows=info.day.rows, dirs=Object.keys(OPP);
+  let list=dirs.filter(d=>rows[d].v==='best'); if(!list.length) list=dirs.filter(d=>rows[d].v==='good');
+  const dir=list.length?list[mod(n,list.length)]:null, star=dir?rows[dir].star:prof.good[mod(n,prof.good.length)];
+  const L=LUCKY[star], it=L.items[mod(n+prof.honmei*5,L.items.length)];
+  return {star,dir,icon:it[0],name:it[1],theme:L.theme,color:L.color,num:L.num};
+}
+if(typeof module!=='undefined') module.exports={luckyItem,LUCKY,dayStar,ganzhi,yearStar,monthStar,kigakuMonth,jieDay,solstice,nearestKoshi,dayNum,fmt,fromNum,pan,friends,judge,profile,dayInfo,STAR,overall,route,parseCoord,declination,fmtDist,PREFS,pillars,rokuyo,lunar,sanmei,tsuhen,koubou,relation,palaceOf,KAN,SHI,yearBranch,monthBranch,tenchuPeriods,daiun,ageAt,HONNOU};
+</script>
+<script>
+if (typeof document !== 'undefined') (function(){
+const $ = id => document.getElementById(id);
+const KEEP='kippo-keep';
+const rawGet=k=>{ try { return localStorage.getItem(k) } catch(e){ return null } };
+const rawSet=(k,v)=>{ try { localStorage.setItem(k,v) } catch(e){} };
+const keeping=()=>rawGet(KEEP)==='1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 設定（個人情報ではないもの）は常に保存、生年月日は「保存する」を選んだときだけ保存
+const WEEK='日月火水木金土', ORDER=['南','南西','西','北西','北','北東','東','南東'];
+const BEARING={北:0,北東:45,東:90,南東:135,南:180,南西:225,西:270,北西:315};
+const WIDTH={北:30,南:30,東:30,西:30,北東:60,南東:60,南西:60,北西:60};
+const VLABEL={best:'最大吉',good:'吉',semi:'準吉',plain:'吉凶なし',bad:'凶'};
+const BOARD_LABEL={day:'日盤',month:'月盤',year:'年盤'};
+const MIN_DAY=dayNum(1900,3,1), MAX_DAY=dayNum(2100,12,31);
+let boardKind='day', destTouched=false, destName=null, filter=null;
+const calcToday=()=>{ const now=new Date(); return Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5; };
+let todayN=calcToday(), target=todayN;
+const pill=v=>`<span class="pill p-${v}">${VLABEL[v]}</span>`;
+const showMsg=t=>{ $('inputMsg').textContent=t||''; $('inputMsg').hidden=!t; };
+
+// 初期値
+$('keep').checked=keeping();
+const savedBirth=keeping()?rawGet('kippo-birth'):null;
+$('birth').value=savedBirth||'1985-05-15';
+let birthEdited=!!savedBirth, lastBirth=$('birth').value;
+const t0=rawGet('kippo-taichu'); $('optTaichu').value=['all','suika','none'].includes(t0)?t0:'suika';
+$('optGoou').value=rawGet('kippo-goou')==='all'?'all':'normal';
+const md0=rawGet('kippo-mindist'); $('optMinDist').value=['0.5','0.75','1','5','10','50'].includes(md0)?md0:'0.75';
+$('optTravelYear').checked=rawGet('kippo-travelyear')==='1';
+$('magnetic').checked=rawGet('kippo-magnetic')==='1';
+$('mode').innerHTML=Object.keys(MODES).map(k=>`<option value="${k}">${MODES[k].label}</option>`).join('');
+const prefOpts=PREFS.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');
+$('home').innerHTML=prefOpts; $('dest').innerHTML=prefOpts;
+const sm=rawGet('kippo-mode'); $('mode').value=MODES[sm]?sm:'day';
+const sh=rawGet('kippo-home'); $('home').value=sh!==null&&PREFS[+sh]?sh:'12';
+$('dest').value='21';
+const sc=rawGet('kippo-homecoord'); if(sc) $('homeCoord').value=sc;
+
+const opts=()=>({taichu:$('optTaichu').value,goouAll:$('optGoou').value==='all'});
+const minKm=()=>parseFloat($('optMinDist').value);
+const minLabel=()=>$('optMinDist').selectedOptions[0].textContent;
+function syncRuleUI(){
+  setTravelYear($('optTravelYear').checked);
+  const mode=$('mode').value;
+  $('travelYearRow').hidden=mode!=='stay';
+  const boards=MODES[mode].boards.map(b=>BOARD_LABEL[b]).join('・');
+  const t={all:'すべての定位対冲を凶にする',suika:'水火殺（一白の南・九紫の北）のみ凶にする',none:'定位対冲は凶にしない'}[$('optTaichu').value];
+  const g=$('optGoou').value==='all'?'五黄中宮の日は全方位を凶にする':'五黄中宮の日は五黄中宮だけを理由に全方位を凶とせず、ほかの凶方位を個別に判定する';
+  const rows=[['目的',MODES[mode].label],['重ねる盤',boards],['定位対冲（日盤のみ）',t],['五黄中宮の日',g],['方位の基準',$('magnetic').checked?'磁北（西偏の近似補正）':'真北'],['最低移動距離',minLabel()+'以上'],['暦の扱い','年の区切りは立春、月の区切りは節入りの日、日の九星は冬至・夏至に最も近い甲子の日から切り替え']];
+  $('ruleNow').innerHTML='<b style="color:var(--ink)">採用している判定と設定</b><br>'+rows.map(r=>r[0]+': '+r[1]).join('<br>');
+}
+syncRuleUI();
+
+// ---- 方位盤 ----
+const pos=(bearing,r)=>{const a=bearing*Math.PI/180;return [200-Math.sin(a)*r,200+Math.cos(a)*r];}; // 南が上・東が左
+function wedge(b,w,r0,r1){
+  const [x1,y1]=pos(b-w/2,r1),[x2,y2]=pos(b+w/2,r1),[x3,y3]=pos(b+w/2,r0),[x4,y4]=pos(b-w/2,r0);
+  const large=w>180?1:0;
+  return `M${x1} ${y1}A${r1} ${r1} 0 ${large} 1 ${x2} ${y2}L${x3} ${y3}A${r0} ${r0} 0 ${large} 0 ${x4} ${y4}Z`;
+}
+function drawBoard(info,ov){
+  const bd=info[boardKind]; let s='';
+  for(const d of ORDER){
+    const c=bd.rows[d], b=BEARING[d], [x,y]=pos(b,118), [lx,ly]=pos(b,163);
+    s+=`<path d="${wedge(b,WIDTH[d],62,180)}" class="v-${c.v}"><title>${d}: ${STAR[c.star]} ${VLABEL[c.v]}</title></path>`;
+    s+=`<path d="${wedge(b,WIDTH[d],183,198)}" class="v-${ov[d].v}"><title>${d}: 総合 ${VLABEL[ov[d].v]}</title></path>`;
+    s+=`<text x="${x}" y="${y-2}" style="font:700 ${WIDTH[d]===30?17:21}px var(--display)">${STAR[c.star]}</text>`;
+    s+=`<text x="${lx}" y="${ly}" style="font:500 12.5px var(--body);fill:var(--sub)">${d}</text>`;
+  }
+  s+=`<circle cx="200" cy="200" r="58" fill="var(--center-bg)"/>`;
+  s+=`<text x="200" y="190" style="font:700 25px var(--display);fill:var(--center-fg)">${STAR[bd.center]}</text>`;
+  s+=`<text x="200" y="218" style="font:500 12.5px var(--body);fill:var(--center-fg)">${BOARD_LABEL[boardKind]}・中宮</text>`;
+  $('board').innerHTML=s;
+  $('board').setAttribute('aria-label',`${STAR[bd.center]}中宮の${BOARD_LABEL[boardKind]}`);
+}
+
+// ---- 自宅→行き先 ----
+function point(selId,coordId,label){
+  const raw=$(coordId).value.trim(), c=parseCoord(raw), p=PREFS[+$(selId).value];
+  if(c) return {pt:[label,c[0],c[1]],exact:true,bad:false};
+  return {pt:p,exact:false,bad:raw!==''};
+}
+function currentRoute(){
+  const a=point('home','homeCoord','自宅'), b=point('dest','destCoord',destName||'行き先');
+  const same=a.pt[1]===b.pt[1]&&a.pt[2]===b.pt[2];
+  return {a,b,same,r:same?null:route(a.pt,b.pt,$('magnetic').checked)};
+}
+function renderTrip(ov,mode){
+  const {a,b,same,r}=currentRoute();
+  let html=MODES[mode].note;
+  if(a.bad||b.bad) html='<span class="err">座標は「35.6812, 139.7671」のように緯度と経度を小数で入れてください。読み取れない座標は都道府県で計算しています。</span><br>'+html;
+  if(!same){
+    const c=ov[r.dir], base=$('magnetic').checked?'磁北':'真北';
+    html=`${esc(a.pt[0])}から${esc(b.pt[0])}は<b>${r.dir}</b>（${base}から${r.deg.toFixed(1)}度）、${fmtDist(r.km)}です。この日の総合判定は ${pill(c.v)}${c.bad.length?`（${c.bad.join('・')}）`:''}。${!destTouched&&!b.exact?'<span class="muted">行き先は例です。</span>':''}<br>`+html;
+    if(r.km<minKm()) html+=` <span class="err">この移動は${fmtDist(r.km)}で、設定した最低移動距離（${minLabel()}）に届きません。方位の効果は期待しない目安です。</span>`;
+    else html+=` 最低移動距離（${minLabel()}）を超えているので、判定の対象になります。`;
+    if(r.edge) html+=' <b>方位の境界に近い</b>ので、隣の方位の判定も確認してください。';
+    if(!a.exact||!b.exact) html+=' 片方または両方が都道府県庁所在地での計算です。';
+    if(r.km<5) html+=' 近距離では方位の作用は小さいとする見方もあります。';
+  } else html='自宅と行き先を別の地点にすると、方位と距離を表示します。<br>'+html;
+  $('tripNote').innerHTML=html;
+}
+function renderPlaces(ov){
+  const a=point('home','homeCoord','自宅'), bands=placesByBand(a.pt,ov,$('magnetic').checked,6);
+  $('placesNote').innerHTML=`${a.exact?'入力した自宅の座標':esc(a.pt[0])+'（県庁所在地）'}から測った、主な都市と観光地の例です。各距離帯で、この日の総合判定がよい順に最大6か所を並べます。「選ぶ」を押すと、行き先の座標に入ります。`;
+  $('places').innerHTML=bands.map(bd=>`<tr><th colspan="3" class="thwrap" style="padding-top:14px;color:var(--ink);font-size:14px">${bd.label}</th></tr>`+
+    (bd.list.length?bd.list.map(p=>`<tr><td><b>${p.name}</b><div class="reason">${p.dir}・${fmtDist(p.km)}${p.edge?'（境界付近）':''}</div></td><td>${pill(p.v)}</td>`+
+      `<td><button type="button" data-ll="${p.lat}, ${p.lon}" data-name="${p.name}" style="padding:4px 10px;font-size:13px;white-space:nowrap">選ぶ</button></td></tr>`).join('')
+      :'<tr><td colspan="3" class="muted">この距離帯に登録された場所はありません。</td></tr>')).join('');
+}
+function renderYuuki(info,ov,mode){
+  const boards=MODES[mode].boards, base=boards[boards.length-1];
+  const list=ORDER.filter(d=>ov[d].v==='best').concat(ORDER.filter(d=>ov[d].v==='good'),ORDER.filter(d=>ov[d].v==='semi'));
+  $('yuuki').innerHTML=list.length?`<h2>祐気取りの過ごし方</h2>`+list.slice(0,3).map(d=>{ const st=info[base].rows[d].star; return `<div>${pill(ov[d].v)} <b>${d}</b>（${STAR[st]}）: ${YUUKI[st]||'－'}</div>`; }).join(''):'';
+}
+function renderAnswer(info,ov,mode,t){
+  const g=v=>ORDER.filter(d=>ov[d].v===v), bests=g('best'), goods=g('good'), semis=g('semi'), bads=g('bad');
+  const chips=(arr,v)=>arr.map(d=>`<span class="pill big p-${v}">${d}</span>`).join('');
+  const any=bests.length+goods.length+semis.length>0;
+  $('answer').innerHTML=`<h2>${t.m}月${t.d}日（${WEEK[t.w]}）の吉方位 <span class="muted" style="font-weight:500;font-size:14px">${MODES[mode].label}</span></h2>`+
+    (any?`<div style="display:grid;gap:10px">`+
+      (bests.length?`<div class="arow"><span class="alabel">${VLABEL.best}</span><div class="chips">${chips(bests,'best')}</div></div>`:'')+
+      (goods.length?`<div class="arow"><span class="alabel">${VLABEL.good}</span><div class="chips">${chips(goods,'good')}</div></div>`:'')+
+      (semis.length?`<div class="arow"><span class="alabel">${VLABEL.semi}</span><div class="chips">${chips(semis,'semi')}</div></div>`:'')+
+      `</div>`:'<div class="lead">この日に使える吉方位はありません。前後の日を見るか、下の月間暦で吉方位のある日を探してください。</div>')+
+    (bads.length?`<div class="avoid"><span class="alabel">凶</span><span>${bads.join('・')}</span></div>`:'');
+}
+
+// ---- 描画 ----
+const COLORS={'白':'#ffffff','水色':'#8fdcff','黄':'#ffe066','ベージュ':'#f3dcbc','青':'#6bb6ff','若草色':'#b5e07a','緑':'#6fcf8f','ミント':'#a8ecd0','ゴールド':'#f0c040','赤':'#ff7a8a','ピンク':'#ffb3cf','キャメル':'#d9a86c','紫':'#b99af2'};
+function renderLucky(prof,info,t){
+  const l=luckyItem(target,prof,info), day=target===todayN?'今日':`${t.m}月${t.d}日`;
+  const sw=l.color.split('・').map(c=>`<span class="swatch"><i style="background:${COLORS[c]||'#ddd'}"></i>${c}</span>`).join('');
+  $('lucky').innerHTML=`<div class="lucky-icon" aria-hidden="true">${l.icon}</div>`+
+    `<div><span class="lucky-title">${day}のラッキーアイテム</span><b class="lucky-item">${l.name}</b></div>`+
+    `<div class="lucky-facts"><span class="lf">ラッキーカラー <span class="swatches">${sw}</span></span><span class="lf">ラッキーナンバー <b>${l.num}</b></span>${l.dir?`<span class="lf">おすすめの方位 <b>${l.dir}</b></span>`:''}</div>`+
+    `<div class="lucky-note">${l.dir?`${day}の日盤で${l.dir}にいる${STAR[l.star]}`:`${day}は日盤に吉方がないので、相性のよい${STAR[l.star]}`}から選びました。テーマは「${l.theme}」です。</div>`;
+}
+function render(){
+  const b=parse($('birth').value);
+  if(b===null || target<MIN_DAY || target>MAX_DAY || b<MIN_DAY){
+    $('answer').innerHTML='<div class="err">生年月日と調べる日は、1900年3月から2100年12月の範囲で入力してください。</div>'; return;
+  }
+  $('target').value=fmt(target);
+  const prof=profile(b), o=opts(), info=dayInfo(target,prof,o), t=fromNum(target);
+  $('profile').innerHTML=`<span>本命星 <b>${STAR[prof.honmei]}</b></span><span>月命星 <b>${STAR[prof.getsumei]}</b></span>`+
+    `<span>吉の星 ${prof.good.map(x=>STAR[x]).join('・')}</span><span>最大吉の星 ${prof.best.map(x=>STAR[x]).join('・')||'なし'}</span>`+
+    (!birthEdited?'<span class="muted">表示は例の生年月日です。ご自身の日付に変えてください。</span>':'');
+  $('dayTitle').textContent=`${t.y}年${t.m}月${t.d}日（${WEEK[t.w]}） ${info.g.name} ${STAR[info.ds.star]}中宮・${info.ds.yang?'陽遁':'陰遁'}${info.ds.leap?'（閏）':''}`;
+  const mode=$('mode').value, ov=overall(info,mode);
+  renderAnswer(info,ov,mode,t);
+  renderLucky(prof,info,t);
+  drawBoard(info,ov);
+  renderTrip(ov,mode);
+  renderYuuki(info,ov,mode);
+  renderPlaces(ov);
+  const bests=ORDER.filter(d=>ov[d].v==='best'), goods=ORDER.filter(d=>ov[d].v==='good'), semis=ORDER.filter(d=>ov[d].v==='semi');
+  $('summary').innerHTML=`${MODES[mode].label}の総合判定: `+(bests.length?`最大吉方は<b>${bests.join('・')}</b>。`:'')+(goods.length?`吉方は<b>${goods.join('・')}</b>。`:'')+(semis.length?`準吉は<b>${semis.join('・')}</b>。`:'')+(bests.length+goods.length+semis.length?'':'この日に使える吉方はありません。');
+  let rows='<tr><th>方位</th><th>総合</th><th class="thwrap">盤ごとの判定・凶の理由</th></tr>';
+  for(const d of ORDER){
+    const c=info.day.rows[d], m=info.month.rows[d], y=info.year.rows[d];
+    const chip=(lbl,r)=>`<span class="pill p-${r.v}" title="${STAR[r.star]} ${r.bad.join('・')}">${lbl} ${VLABEL[r.v]}</span>`;
+    rows+=`<tr><td class="nw"><b>${d}</b></td><td>${pill(ov[d].v)}</td><td><div class="chips">${chip('日',c)}${chip('月',m)}${chip('年',y)}</div>`+
+      `${ov[d].bad.length?`<div class="reason">${ov[d].bad.join('・')}</div>`:''}</td></tr>`;
+  }
+  $('dirs').innerHTML=rows;
+  renderCal(prof,o,t,mode);
+}
+function renderNext(prof,o,mode){
+  if(!filter){ $('nextDays').innerHTML=''; return; }
+  const found=[];
+  for(let n=target;n<target+180&&found.length<5;n++){
+    const v=overall(dayInfo(n,prof,o),mode)[filter].v;
+    if(v==='best'||v==='good'){ const f=fromNum(n); found.push(`${f.m}/${f.d}（${WEEK[f.w]}）${VLABEL[v]}`); }
+  }
+  $('nextDays').innerHTML=`<b>${filter}</b>が総合で吉の次の日: `+(found.join('、')||'180日以内にありません');
+}
+function renderCal(prof,o,t,mode){
+  $('calTitle').textContent=`${t.y}年${t.m}月の吉方`;
+  let fs=`<button type="button" data-d="" aria-pressed="${filter===null}">すべて</button>`;
+  for(const d of ORDER) fs+=`<button type="button" data-d="${d}" aria-pressed="${filter===d}">${d}</button>`;
+  $('filters').innerHTML=fs;
+  let rows='<tr><th>日</th><th class="thwrap">干支・六曜・中宮</th><th class="thwrap">吉方</th></tr>';
+  const last=new Date(Date.UTC(t.y,t.m,0)).getUTCDate();
+  for(let d=1;d<=last;d++){
+    const n=dayNum(t.y,t.m,d), inf=dayInfo(n,prof,o), f=fromNum(n), ov=overall(inf,mode);
+    const best=ORDER.filter(x=>ov[x].v==='best'), good=ORDER.filter(x=>ov[x].v==='good'), semi=ORDER.filter(x=>ov[x].v==='semi');
+    const dim=filter&&!best.includes(filter)&&!good.includes(filter);
+    const cls=f.w===0?'sun':f.w===6?'sat':'';
+    rows+=`<tr class="day${n===target?' sel':''}${dim?' dim':''}" data-n="${n}" tabindex="0"><td class="nw ${cls}">${d}日（${WEEK[f.w]}）</td><td><div class="nw">${inf.g.name} ${rokuyo(n)||''}</div><div class="reason nw">${STAR[inf.ds.star]}中宮</div></td>`+
+      `<td><div class="chips">${best.map(x=>`<span class="pill p-best">${x}</span>`).concat(good.map(x=>`<span class="pill p-good">${x}</span>`),semi.map(x=>`<span class="pill p-semi">${x}</span>`)).join('')||'<span class="muted">吉方なし</span>'}</div></td></tr>`;
+  }
+  $('cal').innerHTML=rows;
+  renderNext(prof,o,mode);
+}
+
+// ---- 操作 ----
+$('birth').addEventListener('change',()=>{
+  const n=parse($('birth').value);
+  if(n===null||n<MIN_DAY||n>MAX_DAY){ $('birth').value=lastBirth; showMsg('生年月日は1900年3月1日から2100年12月31日の範囲で入れてください。前の日付のまま表示しています。'); return; }
+  showMsg(''); birthEdited=true; lastBirth=$('birth').value; if(keeping()) rawSet('kippo-birth',lastBirth); render();
+});
+$('target').addEventListener('change',()=>{
+  const n=parse($('target').value);
+  if(n===null){ $('target').value=fmt(target); showMsg('調べる日を入れてください。前の日付のまま表示しています。'); return; }
+  const c=Math.min(MAX_DAY,Math.max(MIN_DAY,n));
+  showMsg(c!==n?'調べる日は1900年3月1日から2100年12月31日までです。範囲の端の日付で表示しています。':'');
+  target=c; render();
+});
+$('prev').onclick=()=>{ if(target>MIN_DAY){ target--; render(); } };
+$('next').onclick=()=>{ if(target<MAX_DAY){ target++; render(); } };
+$('today').onclick=()=>{ todayN=calcToday(); target=todayN; render(); };
+$('tomorrow').onclick=()=>{ todayN=calcToday(); target=Math.min(MAX_DAY,todayN+1); render(); };
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; const t=calcToday(); if(t!==todayN){ if(target===todayN) target=t; todayN=t; render(); } });
+$('optTaichu').addEventListener('change',()=>{ rawSet('kippo-taichu',$('optTaichu').value); syncRuleUI(); render(); });
+$('optGoou').addEventListener('change',()=>{ rawSet('kippo-goou',$('optGoou').value); syncRuleUI(); render(); });
+$('optMinDist').addEventListener('change',()=>{ rawSet('kippo-mindist',$('optMinDist').value); syncRuleUI(); render(); });
+$('optTravelYear').addEventListener('change',()=>{ rawSet('kippo-travelyear',$('optTravelYear').checked?'1':'0'); syncRuleUI(); render(); });
+$('magnetic').addEventListener('change',()=>{ rawSet('kippo-magnetic',$('magnetic').checked?'1':'0'); syncRuleUI(); render(); });
+$('mode').addEventListener('change',()=>{ rawSet('kippo-mode',$('mode').value); syncRuleUI(); render(); });
+$('home').addEventListener('change',()=>{ rawSet('kippo-home',$('home').value); render(); });
+const syncDest=()=>{ destTouched=true; const t=currentRoute(); if(!t.same) filter=t.r.dir; render(); };
+$('dest').addEventListener('change',syncDest);
+$('destCoord').addEventListener('input',()=>{ destName=null; });
+$('destCoord').addEventListener('change',syncDest);
+$('homeCoord').addEventListener('change',()=>{ rawSet('kippo-homecoord',$('homeCoord').value); syncDest(); });
+$('places').addEventListener('click',e=>{ const b=e.target.closest('button[data-ll]'); if(!b) return; $('destCoord').value=b.dataset.ll; destName=b.dataset.name; syncDest(); $('tripNote').scrollIntoView({block:'center'}); });
+$('filters').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; filter=b.dataset.d||null; render(); });
+$('boardTabs').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(!b) return; boardKind=b.dataset.k; document.querySelectorAll('#boardTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false')); render(); });
+const pick=e=>{ const r=e.target.closest('tr.day'); if(r){ target=+r.dataset.n; render(); window.scrollTo({top:0,behavior:'smooth'}); } };
+$('cal').addEventListener('click',pick);
+$('cal').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(e); } });
+$('keep').addEventListener('change',()=>{
+  if($('keep').checked){ rawSet(KEEP,'1'); rawSet('kippo-birth',$('birth').value); }
+  else { rawSet(KEEP,'0'); try{ localStorage.removeItem('kippo-birth') }catch(x){} }
+});
+// 文字の大きさ
+(function(){
+  const FSK='kippo-fs';
+  const apply=v=>{ document.documentElement.style.setProperty('--fs',v); document.querySelectorAll('#fsbar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fs===String(v)?'true':'false')); };
+  const s=rawGet(FSK); if(['1','1.2','1.4'].includes(s)) apply(s);
+  $('fsbar').addEventListener('click',e=>{ const b=e.target.closest('button[data-fs]'); if(!b) return; apply(b.dataset.fs); rawSet(FSK,b.dataset.fs); });
+})();
+render();
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}</script>
