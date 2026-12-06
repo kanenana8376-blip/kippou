@@ -214,14 +214,43 @@ tr.day td { padding-block: 12px }
 .wbtns { display: flex; flex-wrap: wrap; gap: 10px }
 .wbtns .primary { flex: 1 1 100%; background: var(--indigo); color: #fff; border-color: var(--indigo); font-weight: 700; min-height: 52px }
 .wbtns button:not(.primary) { flex: 1 1 100% }
+
+.overlay { background: radial-gradient(40rem 22rem at 15% 0%, var(--glow1), transparent 70%), radial-gradient(36rem 20rem at 95% 10%, var(--glow2), transparent 70%), var(--bg) }
+.overlay .wcard { border-width: 2.5px; border-color: #ffc2d9; box-shadow: 0 10px 34px #ffb3cf55; text-align: center; padding: 20px 22px 24px }
+.overlay .wart { border-radius: 24px; overflow: hidden; width: 100%; max-width: 320px; height: auto; margin: 0 auto; display: block }
+.overlay h2 { color: #ff7aa8 }
+.overlay .wcard .f { text-align: left }
+.overlay input[type="date"] { border: 2px solid #ffc2d9; border-radius: 16px; min-height: 52px; font-size: calc(18px * var(--fs)) }
+.wbtns .primary { background: linear-gradient(135deg, #ff9ec2, #ffb86b); border: 0; border-radius: 99px; color: #fff; text-shadow: 0 1px 2px #c2476a55; box-shadow: 0 6px 16px #ff9ec255; font-size: calc(18px * var(--fs)) }
+.wbtns button:not(.primary) { border-radius: 99px }
 </style>
 <div id="welcome" class="overlay" role="dialog" aria-modal="true" aria-labelledby="wTitle" hidden>
   <form class="wcard" id="wForm" novalidate>
-    <h2 id="wTitle">はじめに、生年月日を教えてください</h2>
+    <svg class="wart" viewBox="0 0 320 190" role="img" aria-label="にっこり笑う太陽と、土から顔を出した双葉のイラスト">
+<defs><linearGradient id="wsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9f2"/><stop offset="1" stop-color="#fff6d6"/></linearGradient>
+<radialGradient id="wsun" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff3a8"/><stop offset="1" stop-color="#ffc83d"/></radialGradient></defs>
+<rect width="320" height="190" rx="24" fill="url(#wsky)"/>
+<g fill="#fff"><ellipse cx="52" cy="46" rx="30" ry="12"/><ellipse cx="72" cy="38" rx="20" ry="12"/><ellipse cx="268" cy="30" rx="26" ry="10"/><ellipse cx="286" cy="24" rx="16" ry="9"/></g>
+<g transform="translate(160 72)">
+<g stroke="#ffb02e" stroke-width="7" stroke-linecap="round"><path d="M0 -62v-14M0 62v14M-62 0h-14M62 0h14M-44 -44l-10 -10M44 44l10 10M44 -44l10 -10M-44 44l-10 10"/></g>
+<circle r="46" fill="url(#wsun)" stroke="#ffb02e" stroke-width="4"/>
+<circle cx="-16" cy="-4" r="5.5" fill="#4a3f5c"/><circle cx="16" cy="-4" r="5.5" fill="#4a3f5c"/><circle cx="-14.3" cy="-5.8" r="1.8" fill="#fff"/><circle cx="17.7" cy="-5.8" r="1.8" fill="#fff"/>
+<ellipse cx="-29" cy="10" rx="8" ry="5.5" fill="#ff9fc0"/><ellipse cx="29" cy="10" rx="8" ry="5.5" fill="#ff9fc0"/>
+<path d="M-9 8q9 11 18 0" fill="none" stroke="#4a3f5c" stroke-width="3.4" stroke-linecap="round"/></g>
+<path d="M-10 190 Q80 128 170 150 T340 140 V190Z" fill="#c7f0cf"/>
+<path d="M-10 190 Q110 150 220 168 T340 164 V190Z" fill="#a9e5b9"/>
+<g transform="translate(160 150)"><path d="M0 24 V-6" stroke="#5cc47e" stroke-width="6" stroke-linecap="round"/>
+<path d="M0 -6 C-6 -30 -34 -36 -44 -22 C-40 -4 -16 4 0 -6Z" fill="#7be09c" stroke="#4cba6e" stroke-width="2.5"/>
+<path d="M0 -6 C6 -30 34 -36 44 -22 C40 -4 16 4 0 -6Z" fill="#8ff0ad" stroke="#4cba6e" stroke-width="2.5"/>
+<path d="M-4 -8 C-14 -16 -24 -18 -32 -20M4 -8 C14 -16 24 -18 32 -20" fill="none" stroke="#4cba6e" stroke-width="1.8" stroke-linecap="round"/></g>
+<g fill="#ffb3cf"><path d="M40 150q6 -9 12 0q-6 9 -12 0z"/><path d="M276 156q5 -8 10 0q-5 8 -10 0z"/></g>
+<g fill="#fff" stroke="#ffd36b" stroke-width="1.5"><path d="M26 98l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M296 92l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/><path d="M252 70l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2z"/></g>
+</svg>
+    <h2 id="wTitle">はじめに、生年月日を教えてね</h2>
     <p class="muted" id="wLead">入れた生年月日は、この端末に固定されます。次からは入力なしで、あなたの吉方位がすぐ表示されます。</p>
     <label class="f" for="wBirth">生年月日<input type="date" id="wBirth" autocomplete="off" min="1900-03-01" max="2100-12-31" required></label>
     <div id="wErr" class="err" role="alert" hidden></div>
-    <div class="wbtns"><button type="submit" id="wOk" class="primary">この生年月日で決定する</button><button type="button" id="wCancel" hidden>やめる</button></div>
+    <div class="wbtns"><button type="submit" id="wOk" class="primary">この生年月日で決定する ✨</button><button type="button" id="wCancel" hidden>やめる</button></div>
     <p class="muted" style="margin:0">外部には送信されません。あとから「変更する」でいつでも直せます。</p>
   </form>
 </div>
@@ -686,7 +715,7 @@ function openWelcome(edit){
   $('wBirth').value=edit?$('birth').value:'';
   $('wErr').hidden=true;
   $('wCancel').hidden=!edit;
-  $('wTitle').textContent=edit?'生年月日を変更します':'はじめに、生年月日を教えてください';
+  $('wTitle').textContent=edit?'生年月日を変更します':'はじめに、生年月日を教えてね';
   $('wLead').textContent=edit?'新しい生年月日を入れると、この端末の設定が書き換わります。':'入れた生年月日は、この端末に固定されます。次からは入力なしで、あなたの吉方位がすぐ表示されます。';
   $('welcome').hidden=false;
   setTimeout(()=>{ try{ $('wBirth').focus() }catch(e){} },50);
