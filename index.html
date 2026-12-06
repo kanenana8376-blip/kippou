@@ -214,14 +214,24 @@ tr.day td { padding-block: 12px }
 .wbtns { display: flex; flex-wrap: wrap; gap: 10px }
 .wbtns .primary { flex: 1 1 100%; background: var(--indigo); color: #fff; border-color: var(--indigo); font-weight: 700; min-height: 52px }
 .wbtns button:not(.primary) { flex: 1 1 100% }
+
+.overlay { background: radial-gradient(40rem 22rem at 15% 0%, var(--glow1), transparent 70%), radial-gradient(36rem 20rem at 95% 10%, var(--glow2), transparent 70%), var(--bg) }
+.overlay .wcard { border-width: 2.5px; border-color: #ffc2d9; box-shadow: 0 10px 34px #ffb3cf55; text-align: center; padding: 20px 22px 24px }
+.overlay .wart { border-radius: 24px; overflow: hidden; width: 100%; max-width: 260px; height: auto; margin: 0 auto; display: block }
+.overlay h2 { color: #ff7aa8 }
+.overlay .wcard .f { text-align: left }
+.overlay input[type="date"] { border: 2px solid #ffc2d9; border-radius: 16px; min-height: 52px; font-size: calc(18px * var(--fs)) }
+.wbtns .primary { background: linear-gradient(135deg, #ff9ec2, #ffb86b); border: 0; border-radius: 99px; color: #fff; text-shadow: 0 1px 2px #c2476a55; box-shadow: 0 6px 16px #ff9ec255; font-size: calc(18px * var(--fs)) }
+.wbtns button:not(.primary) { border-radius: 99px }
 </style>
 <div id="welcome" class="overlay" role="dialog" aria-modal="true" aria-labelledby="wTitle" hidden>
   <form class="wcard" id="wForm" novalidate>
-    <h2 id="wTitle">はじめに、生年月日を教えてください</h2>
+    <img class="wart" src="hero.jpg" width="800" height="800" alt="太陽のコンパスを囲む、花と小鳥と蝶の水彩イラスト">
+    <h2 id="wTitle">はじめに、生年月日を教えてね</h2>
     <p class="muted" id="wLead">入れた生年月日は、この端末に固定されます。次からは入力なしで、あなたの吉方位がすぐ表示されます。</p>
     <label class="f" for="wBirth">生年月日<input type="date" id="wBirth" autocomplete="off" min="1900-03-01" max="2100-12-31" required></label>
     <div id="wErr" class="err" role="alert" hidden></div>
-    <div class="wbtns"><button type="submit" id="wOk" class="primary">この生年月日で決定する</button><button type="button" id="wCancel" hidden>やめる</button></div>
+    <div class="wbtns"><button type="submit" id="wOk" class="primary">この生年月日で決定する ✨</button><button type="button" id="wCancel" hidden>やめる</button></div>
     <p class="muted" style="margin:0">外部には送信されません。あとから「変更する」でいつでも直せます。</p>
   </form>
 </div>
@@ -686,7 +696,7 @@ function openWelcome(edit){
   $('wBirth').value=edit?$('birth').value:'';
   $('wErr').hidden=true;
   $('wCancel').hidden=!edit;
-  $('wTitle').textContent=edit?'生年月日を変更します':'はじめに、生年月日を教えてください';
+  $('wTitle').textContent=edit?'生年月日を変更します':'はじめに、生年月日を教えてね';
   $('wLead').textContent=edit?'新しい生年月日を入れると、この端末の設定が書き換わります。':'入れた生年月日は、この端末に固定されます。次からは入力なしで、あなたの吉方位がすぐ表示されます。';
   $('welcome').hidden=false;
   setTimeout(()=>{ try{ $('wBirth').focus() }catch(e){} },50);
