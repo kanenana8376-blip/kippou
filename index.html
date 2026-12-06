@@ -200,7 +200,31 @@ tr.day td { padding-block: 12px }
 .swatch { display: inline-flex; gap: 5px; align-items: center; font-weight: 700 }
 .swatch i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #00000022; display: inline-block }
 .lucky-note { grid-column: 1 / -1; font-size: calc(13px * var(--fs)); color: var(--sub) }
+
+/* ---- 生年月日の固定 ---- */
+#birthFixed { flex: 1 1 100% }
+.fixedrow button { white-space: nowrap }
+.fixedrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px }
+.fixedrow b { font: 700 calc(18px * var(--fs))/1.3 var(--display) }
+.lockpill { background: var(--good-bg); color: var(--good); border-radius: 99px; padding: 2px 10px; font-size: calc(13px * var(--fs)); font-weight: 700; white-space: nowrap }
+.overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: var(--bg); overflow-y: auto }
+.overlay .wcard { width: 100%; max-width: 440px; display: grid; gap: 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 24px; padding: 24px }
+.overlay h2 { margin: 0; font: 700 calc(22px * var(--fs))/1.4 var(--display); color: var(--indigo) }
+.overlay p { margin: 0 }
+.wbtns { display: flex; flex-wrap: wrap; gap: 10px }
+.wbtns .primary { flex: 1 1 100%; background: var(--indigo); color: #fff; border-color: var(--indigo); font-weight: 700; min-height: 52px }
+.wbtns button:not(.primary) { flex: 1 1 100% }
 </style>
+<div id="welcome" class="overlay" role="dialog" aria-modal="true" aria-labelledby="wTitle" hidden>
+  <form class="wcard" id="wForm" novalidate>
+    <h2 id="wTitle">はじめに、生年月日を教えてください</h2>
+    <p class="muted" id="wLead">入れた生年月日は、この端末に固定されます。次からは入力なしで、あなたの吉方位がすぐ表示されます。</p>
+    <label class="f" for="wBirth">生年月日<input type="date" id="wBirth" autocomplete="off" min="1900-03-01" max="2100-12-31" required></label>
+    <div id="wErr" class="err" role="alert" hidden></div>
+    <div class="wbtns"><button type="submit" id="wOk" class="primary">この生年月日で決定する</button><button type="button" id="wCancel" hidden>やめる</button></div>
+    <p class="muted" style="margin:0">外部には送信されません。あとから「変更する」でいつでも直せます。</p>
+  </form>
+</div>
 <div class="wrap">
   <div id="jsErr" role="alert" hidden></div>
   <header style="display:grid;gap:6px;text-align:center">
@@ -211,7 +235,8 @@ tr.day td { padding-block: 12px }
   </header>
 
   <section class="controls" aria-label="入力">
-    <label class="f" for="birth">生年月日<input type="date" id="birth" autocomplete="off" min="1900-03-01" max="2100-12-31"></label>
+    <input type="hidden" id="birth">
+    <div class="f" id="birthFixed"><span>あなたの生年月日</span><div class="fixedrow"><b id="birthText"></b><span class="lockpill">🔒 固定中</span><button type="button" id="birthChange">変更する</button></div></div>
     <label class="f" for="target">調べる日<input type="date" id="target" min="1900-03-01" max="2100-12-31"></label>
     <button id="prev" type="button">前日</button>
     <button id="today" type="button">今日</button>
@@ -296,9 +321,7 @@ tr.day td { padding-block: 12px }
 
   <footer class="foot">
     <div class="notice"><b>ご利用にあたって</b><br>このツールの結果は九星気学の考え方をもとにした参考情報です。科学的な根拠や、結果を保証するものではありません。大切な判断は、ご自身の責任でお決めください。入力した生年月日は、この端末の中だけで計算し、外部には送信しません。</div>
-    <div class="notice">
-      <label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input type="checkbox" id="keep" style="margin-top:6px"><span><b>この端末に生年月日を保存する</b><br><span class="muted">オンにすると、次回開いたときに生年月日が入った状態になります。共有の端末では使わないでください。</span></span></label>
-    </div>
+    <div class="notice"><b>生年月日の保存について</b><br>最初に入れた生年月日は、この端末のブラウザの中だけに保存され、次回からは入力なしで開きます。外部のサーバーには送りません。ほかの人と共有している端末では、使い終わったあとに「変更する」から別の日付にしてください。</div>
   </footer>
 </div>
 <script>
@@ -631,10 +654,9 @@ if(typeof module!=='undefined') module.exports={luckyItem,LUCKY,dayStar,ganzhi,y
 <script>
 if (typeof document !== 'undefined') (function(){
 const $ = id => document.getElementById(id);
-const KEEP='kippo-keep';
+const BIRTH_KEY='kippo-birth';
 const rawGet=k=>{ try { return localStorage.getItem(k) } catch(e){ return null } };
 const rawSet=(k,v)=>{ try { localStorage.setItem(k,v) } catch(e){} };
-const keeping=()=>rawGet(KEEP)==='1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 設定（個人情報ではないもの）は常に保存、生年月日は「保存する」を選んだときだけ保存
 const WEEK='日月火水木金土', ORDER=['南','南西','西','北西','北','北東','東','南東'];
@@ -650,10 +672,26 @@ const pill=v=>`<span class="pill p-${v}">${VLABEL[v]}</span>`;
 const showMsg=t=>{ $('inputMsg').textContent=t||''; $('inputMsg').hidden=!t; };
 
 // 初期値
-$('keep').checked=keeping();
-const savedBirth=keeping()?rawGet('kippo-birth'):null;
-$('birth').value=savedBirth||'1985-05-15';
-let birthEdited=!!savedBirth, lastBirth=$('birth').value;
+// 生年月日はこの端末に固定する（保存済みならそのまま使い、入力は求めない）
+const validBirth=v=>{ const n=parse(v); return n!==null&&n>=MIN_DAY&&n<=MAX_DAY; };
+const savedRaw=rawGet(BIRTH_KEY);
+const savedBirth=validBirth(savedRaw)?savedRaw:null;
+$('birth').value=savedBirth||'';
+let birthEdited=true;
+function showBirth(){
+  const t=fromNum(parse($('birth').value));
+  $('birthText').textContent=`${t.y}年${t.m}月${t.d}日`;
+}
+function openWelcome(edit){
+  $('wBirth').value=edit?$('birth').value:'';
+  $('wErr').hidden=true;
+  $('wCancel').hidden=!edit;
+  $('wTitle').textContent=edit?'生年月日を変更します':'はじめに、生年月日を教えてください';
+  $('wLead').textContent=edit?'新しい生年月日を入れると、この端末の設定が書き換わります。':'入れた生年月日は、この端末に固定されます。次からは入力なしで、あなたの吉方位がすぐ表示されます。';
+  $('welcome').hidden=false;
+  setTimeout(()=>{ try{ $('wBirth').focus() }catch(e){} },50);
+}
+function closeWelcome(){ $('welcome').hidden=true; }
 const t0=rawGet('kippo-taichu'); $('optTaichu').value=['all','suika','none'].includes(t0)?t0:'suika';
 $('optGoou').value=rawGet('kippo-goou')==='all'?'all':'normal';
 const md0=rawGet('kippo-mindist'); $('optMinDist').value=['0.5','0.75','1','5','10','50'].includes(md0)?md0:'0.75';
@@ -776,7 +814,7 @@ function render(){
   const prof=profile(b), o=opts(), info=dayInfo(target,prof,o), t=fromNum(target);
   $('profile').innerHTML=`<span>本命星 <b>${STAR[prof.honmei]}</b></span><span>月命星 <b>${STAR[prof.getsumei]}</b></span>`+
     `<span>吉の星 ${prof.good.map(x=>STAR[x]).join('・')}</span><span>最大吉の星 ${prof.best.map(x=>STAR[x]).join('・')||'なし'}</span>`+
-    (!birthEdited?'<span class="muted">表示は例の生年月日です。ご自身の日付に変えてください。</span>':'');
+    '';
   $('dayTitle').textContent=`${t.y}年${t.m}月${t.d}日（${WEEK[t.w]}） ${info.g.name} ${STAR[info.ds.star]}中宮・${info.ds.yang?'陽遁':'陰遁'}${info.ds.leap?'（閏）':''}`;
   const mode=$('mode').value, ov=overall(info,mode);
   renderAnswer(info,ov,mode,t);
@@ -826,11 +864,17 @@ function renderCal(prof,o,t,mode){
 }
 
 // ---- 操作 ----
-$('birth').addEventListener('change',()=>{
-  const n=parse($('birth').value);
-  if(n===null||n<MIN_DAY||n>MAX_DAY){ $('birth').value=lastBirth; showMsg('生年月日は1900年3月1日から2100年12月31日の範囲で入れてください。前の日付のまま表示しています。'); return; }
-  showMsg(''); birthEdited=true; lastBirth=$('birth').value; if(keeping()) rawSet('kippo-birth',lastBirth); render();
+$('wForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('wBirth').value;
+  if(!validBirth(v)){ $('wErr').textContent='生年月日は1900年3月1日から2100年12月31日の範囲で入れてください。'; $('wErr').hidden=false; return; }
+  $('birth').value=v; rawSet(BIRTH_KEY,v);
+  showBirth(); closeWelcome();
+  showMsg(rawGet(BIRTH_KEY)===v?'':'この端末では保存できないため、開くたびに生年月日の入力が必要になります。');
+  render();
 });
+$('wCancel').addEventListener('click',closeWelcome);
+$('birthChange').addEventListener('click',()=>openWelcome(true));
 $('target').addEventListener('change',()=>{
   const n=parse($('target').value);
   if(n===null){ $('target').value=fmt(target); showMsg('調べる日を入れてください。前の日付のまま表示しています。'); return; }
@@ -861,10 +905,6 @@ $('boardTabs').addEventListener('click',e=>{ const b=e.target.closest('button[da
 const pick=e=>{ const r=e.target.closest('tr.day'); if(r){ target=+r.dataset.n; render(); window.scrollTo({top:0,behavior:'smooth'}); } };
 $('cal').addEventListener('click',pick);
 $('cal').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(e); } });
-$('keep').addEventListener('change',()=>{
-  if($('keep').checked){ rawSet(KEEP,'1'); rawSet('kippo-birth',$('birth').value); }
-  else { rawSet(KEEP,'0'); try{ localStorage.removeItem('kippo-birth') }catch(x){} }
-});
 // 文字の大きさ
 (function(){
   const FSK='kippo-fs';
@@ -872,7 +912,7 @@ $('keep').addEventListener('change',()=>{
   const s=rawGet(FSK); if(['1','1.2','1.4'].includes(s)) apply(s);
   $('fsbar').addEventListener('click',e=>{ const b=e.target.closest('button[data-fs]'); if(!b) return; apply(b.dataset.fs); rawSet(FSK,b.dataset.fs); });
 })();
-render();
+if($('birth').value){ showBirth(); render(); } else openWelcome(false);
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}</script>
